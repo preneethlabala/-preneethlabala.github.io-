@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyVerse AI — Your Study Universe, Organized</title>
+<meta name="description" content="StudyVerse AI is a premium study companion: AI timetables, pomodoro focus, notes, assignments, goals, habits and analytics — all in one calm, beautiful place." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   STUDYVERSE AI — DESIGN TOKENS
+   Signature element: the "Aurora Focus Ring" — a circular gradient
+   progress ring reused across productivity score, pomodoro timer,
+   and level progress — the visual heartbeat of the product.
+   ============================================================ */
+:root{
+  --bg:#0B0E1A;
+  --bg-elevated:#111529;
+  --bg-elevated-2:#161B33;
+  --glass:rgba(255,255,255,0.055);
+  --glass-strong:rgba(255,255,255,0.09);
+  --glass-border:rgba(255,255,255,0.10);
+  --text-primary:#F1F3FA;
+  --text-secondary:#9BA3C0;
+  --text-tertiary:#666F94;
+  --aurora-1:#7C6CF6;
+  --aurora-2:#3DD9C8;
+  --aurora-3:#FF7A85;
+  --aurora-4:#FFC55C;
+  --accent:#7C6CF6;
+  --accent-soft:rgba(124,108,246,0.16);
+  --success:#3DD9C8;
+  --warning:#FFC55C;
+  --danger:#FF7A85;
+  --shadow-soft:0 20px 60px -20px rgba(0,0,0,0.55);
+  --radius-lg:24px;
+  --radius-md:16px;
+  --radius-sm:10px;
+  --font-display:'Outfit',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+html[data-theme="light"]{
+  --bg:#F3F4FB;
+  --bg-elevated:#FFFFFF;
+  --bg-elevated-2:#FBFBFF;
+  --glass:rgba(255,255,255,0.7);
+  --glass-strong:rgba(255,255,255,0.9);
+  --glass-border:rgba(20,23,55,0.08);
+  --text-primary:#12162E;
+  --text-secondary:#565D80;
+  --text-tertiary:#8A90AD;
+  --shadow-soft:0 20px 50px -22px rgba(30,34,80,0.18);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text-primary);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease, color .4s ease;
+}
+h1,h2,h3,h4,.font-display{font-family:var(--font-display);}
+.font-mono{font-family:var(--font-mono);}
+::selection{background:var(--aurora-1); color:#fff;}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-thumb{background:var(--glass-border); border-radius:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+a{text-decoration:none; color:inherit;}
+button{font-family:inherit; cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+
+/* focus visibility */
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{
+  outline:2px solid var(--aurora-2); outline-offset:2px; border-radius:6px;
+}
+
+/* Aurora ambient backdrop */
+.aurora-field{
+  position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+}
+.aurora-blob{
+  position:absolute; border-radius:50%; filter:blur(90px); opacity:.35;
+  animation:drift 26s ease-in-out infinite alternate;
+}
+html[data-theme="light"] .aurora-blob{opacity:.28;}
+.aurora-blob.b1{width:520px;height:520px; background:var(--aurora-1); top:-140px; left:-120px;}
+.aurora-blob.b2{width:460px;height:460px; background:var(--aurora-2); bottom:-160px; right:-100px; animation-delay:-8s;}
+.aurora-blob.b3{width:380px;height:380px; background:var(--aurora-3); top:40%; left:55%; animation-delay:-16s;}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1);}
+  50%{transform:translate(40px,-30px) scale(1.08);}
+  100%{transform:translate(-30px,20px) scale(0.96);}
+}
+@media (prefers-reduced-motion: reduce){
+  .aurora-blob{animation:none;}
+  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+}
+
+/* Glass surfaces */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-soft);
+}
+.glass-sm{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-radius:var(--radius-md);
+}
+.card-hover{transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;}
+.card-hover:hover{transform:translateY(-3px); border-color:var(--accent);}
+
+.aurora-text{
+  background:linear-gradient(100deg, var(--aurora-1), var(--aurora-2) 55%, var(--aurora-3));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.btn-primary{
+  background:linear-gradient(100deg, var(--aurora-1), #6255e0);
+  color:#fff; border:none; border-radius:999px; padding:.75rem 1.4rem;
+  font-weight:600; font-size:.92rem; display:inline-flex; align-items:center; gap:.5rem;
+  box-shadow:0 10px 30px -10px rgba(124,108,246,.6);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 14px 34px -8px rgba(124,108,246,.7);}
+.btn-ghost{
+  background:var(--glass); border:1px solid var(--glass-border); color:var(--text-primary);
+  border-radius:999px; padding:.7rem 1.3rem; font-weight:600; font-size:.9rem;
+  transition:all .2s ease;
+}
+.btn-ghost:hover{border-color:var(--accent); background:var(--accent-soft);}
+
+/* Sidebar nav item */
+.nav-item{
+  display:flex; align-items:center; gap:.85rem; padding:.68rem .9rem; border-radius:14px;
+  color:var(--text-secondary); font-weight:500; font-size:.92rem; transition:all .2s ease;
+  position:relative;
+}
+.nav-item:hover{background:var(--glass-strong); color:var(--text-primary);}
+.nav-item.active{
+  background:var(--accent-soft); color:var(--text-primary);
+}
+.nav-item.active::before{
+  content:''; position:absolute; left:-14px; top:50%; transform:translateY(-50%);
+  width:4px; height:20px; border-radius:4px; background:linear-gradient(var(--aurora-1),var(--aurora-2));
+}
+.nav-item svg{width:19px; height:19px; flex-shrink:0;}
+
+/* progress bar */
+.pbar{height:8px; border-radius:99px; background:var(--glass-strong); overflow:hidden;}
+.pbar > div{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--aurora-1),var(--aurora-2));}
+
+/* badge chip */
+.chip{
+  display:inline-flex; align-items:center; gap:.35rem; padding:.28rem .7rem; border-radius:999px;
+  font-size:.72rem; font-weight:600; border:1px solid var(--glass-border);
+}
+.chip-high{background:rgba(255,122,133,.14); color:var(--danger); border-color:rgba(255,122,133,.3);}
+.chip-med{background:rgba(255,197,92,.14); color:var(--warning); border-color:rgba(255,197,92,.3);}
+.chip-low{background:rgba(61,217,200,.14); color:var(--success); border-color:rgba(61,217,200,.3);}
+
+/* view transitions */
+.view{display:none; animation:fadeUp .45s ease;}
+.view.active{display:block;}
+@keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+/* skeleton loader */
+.skeleton{
+  background:linear-gradient(90deg, var(--glass) 25%, var(--glass-strong) 37%, var(--glass) 63%);
+  background-size:400% 100%; animation:shimmer 1.4s ease infinite; border-radius:12px;
+}
+@keyframes shimmer{0%{background-position:100% 50%;} 100%{background-position:0 50%;}}
+
+/* toggle switch */
+.switch{width:42px; height:24px; border-radius:99px; background:var(--glass-strong); border:1px solid var(--glass-border); position:relative; transition:.25s;}
+.switch::after{content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:var(--text-tertiary); top:2px; left:2px; transition:.25s;}
+.switch.on{background:linear-gradient(90deg,var(--aurora-1),var(--aurora-2)); border-color:transparent;}
+.switch.on::after{left:20px; background:#fff;}
+
+/* modal */
+.modal-backdrop{position:fixed; inset:0; background:rgba(4,6,16,.6); backdrop-filter:blur(6px); z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem;}
+
+/* inputs */
+.field{
+  width:100%; background:var(--glass); border:1px solid var(--glass-border); color:var(--text-primary);
+  border-radius:12px; padding:.65rem .85rem; font-size:.88rem; transition:border-color .2s;
+}
+.field:focus{border-color:var(--accent); outline:none;}
+.field::placeholder{color:var(--text-tertiary);}
+label.field-label{font-size:.76rem; font-weight:600; color:var(--text-secondary); margin-bottom:.35rem; display:block;}
+
+/* checkbox pill for onboarding options */
+.pill-option{
+  border:1px solid var(--glass-border); background:var(--glass); border-radius:14px; padding:.7rem .9rem;
+  cursor:pointer; font-size:.85rem; font-weight:500; text-align:center; transition:.2s;
+}
+.pill-option.selected{border-color:var(--accent); background:var(--accent-soft); color:var(--text-primary);}
+
+/* scrollbar-free horizontal scroller */
+.hscroll{display:flex; gap:.8rem; overflow-x:auto; padding-bottom:.4rem; scrollbar-width:none;}
+.hscroll::-webkit-scrollbar{display:none;}
+
+/* Ring wrapper animation */
+.ring-svg circle{transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);}
+
+/* toast */
+#toast-stack{position:fixed; bottom:1.2rem; right:1.2rem; z-index:80; display:flex; flex-direction:column; gap:.6rem;}
+.toast{
+  background:var(--bg-elevated); border:1px solid var(--glass-border); color:var(--text-primary);
+  padding:.75rem 1.1rem; border-radius:14px; font-size:.85rem; font-weight:500; box-shadow:var(--shadow-soft);
+  display:flex; align-items:center; gap:.6rem; animation:toastIn .3s ease;
+  max-width:300px;
+}
+@keyframes toastIn{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
+
+/* misc */
+.dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+.icon-btn{
+  width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:var(--glass); border:1px solid var(--glass-border); color:var(--text-secondary); transition:.2s;
+}
+.icon-btn:hover{color:var(--text-primary); border-color:var(--accent);}
+.divider{height:1px; background:var(--glass-border); border:none; margin:1rem 0;}
+
+/* ============================================================
+   AUTH SCREEN — login / signup
+   ============================================================ */
+.auth-shell{ display:grid; grid-template-columns:1.05fr 1fr; min-height:100vh; }
+.auth-panel-left{
+  position:relative; overflow:hidden; padding:2.2rem 2.6rem;
+  background:linear-gradient(160deg,#141233,#0B0E1A 70%);
+  display:flex; flex-direction:column;
+}
+.auth-panel-right{
+  display:flex; align-items:center; justify-content:center; padding:2rem 1.6rem;
+  background:var(--bg);
+}
+.auth-card{ width:100%; max-width:400px; }
+.auth-tabs{
+  display:flex; background:var(--glass); border:1px solid var(--glass-border); border-radius:14px; padding:4px; margin-bottom:1.6rem;
+}
+.auth-tab{
+  flex:1; background:transparent; border:none; padding:.6rem 0; border-radius:11px; font-weight:600; font-size:.85rem;
+  color:var(--text-secondary); transition:.2s;
+}
+.auth-tab.active{ background:linear-gradient(100deg,var(--aurora-1),#6255e0); color:#fff; box-shadow:0 6px 18px -6px rgba(124,108,246,.6); }
+.auth-title{ font-family:var(--font-display); font-weight:700; font-size:1.5rem; margin-bottom:.3rem; }
+.auth-sub{ color:var(--text-secondary); font-size:.85rem; margin-bottom:1.5rem; }
+.field-icon-wrap{ position:relative; margin-bottom:.9rem; }
+.field-icon-wrap svg{ position:absolute; left:.85rem; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--text-tertiary); pointer-events:none; }
+.field-icon-wrap .field{ padding-left:2.4rem; }
+.field-icon-wrap .toggle-eye{
+  position:absolute; right:.6rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-tertiary);
+  padding:.3rem; display:flex; cursor:pointer;
+}
+.field-icon-wrap .toggle-eye:hover{ color:var(--text-primary); }
+.pw-strength{ height:4px; border-radius:99px; background:var(--glass-strong); margin-top:-.4rem; margin-bottom:1rem; overflow:hidden; }
+.pw-strength > div{ height:100%; width:0%; border-radius:99px; transition:.3s; }
+.auth-row-between{ display:flex; align-items:center; justify-content:space-between; margin:-.2rem 0 1.1rem; font-size:.8rem; }
+.auth-link{ color:var(--accent); font-weight:600; cursor:pointer; }
+.auth-link:hover{ text-decoration:underline; }
+.auth-divider{ display:flex; align-items:center; gap:.7rem; color:var(--text-tertiary); font-size:.74rem; margin:1.4rem 0 1.1rem; }
+.auth-divider::before, .auth-divider::after{ content:''; flex:1; height:1px; background:var(--glass-border); }
+.auth-social{ flex:1; justify-content:center; gap:.5rem; font-size:.82rem; padding:.65rem 0; }
+.form-error{ font-size:.78rem; color:var(--danger); margin:-.5rem 0 .8rem; display:none; }
+.form-error.show{ display:block; }
+
+/* floating showcase cards — the auth screen's signature illustration */
+.auth-showcase{ position:relative; height:150px; margin-top:1.6rem; }
+.showcase-card{
+  position:absolute; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(14px); border-radius:16px; padding:.85rem 1rem; box-shadow:0 20px 50px -20px rgba(0,0,0,.6);
+  animation:floatCard 6s ease-in-out infinite;
+}
+.sc1{ top:0; left:0; width:150px; animation-delay:0s; }
+.sc2{ top:15px; left:170px; width:120px; animation-delay:-2s; }
+.sc3{ top:90px; left:40px; width:190px; animation-delay:-4s; }
+@keyframes floatCard{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-10px);} }
+
+@media(max-width:900px){
+  .auth-shell{ grid-template-columns:1fr; }
+  .auth-panel-left{ display:none; }
+}
+
+/* ============================================================
+   AI ASSISTANT — provider tabs + chat
+   ============================================================ */
+.provider-rail{ display:flex; flex-direction:column; gap:.5rem; }
+.provider-tab{
+  display:flex; align-items:center; gap:.7rem; padding:.75rem .85rem; border-radius:14px; cursor:pointer;
+  border:1px solid var(--glass-border); background:var(--glass); transition:.2s;
+}
+.provider-tab:hover{ border-color:var(--accent); }
+.provider-tab.active{ background:var(--accent-soft); border-color:var(--accent); }
+.provider-dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.chat-scroll{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:.9rem; padding:.3rem .2rem; }
+.chat-msg{ max-width:82%; padding:.7rem .95rem; border-radius:16px; font-size:.87rem; line-height:1.55; white-space:pre-wrap; }
+.chat-msg.user{ align-self:flex-end; background:linear-gradient(100deg,var(--aurora-1),#6255e0); color:#fff; border-bottom-right-radius:4px; }
+.chat-msg.ai{ align-self:flex-start; background:var(--glass-strong); border:1px solid var(--glass-border); border-bottom-left-radius:4px; }
+.chat-msg.err{ align-self:flex-start; background:rgba(255,122,133,.12); border:1px solid rgba(255,122,133,.3); color:var(--danger); }
+.chat-input-bar{ display:flex; gap:.6rem; align-items:flex-end; margin-top:.9rem; }
+.chat-input-bar textarea{ resize:none; }
+.typing-dots{ display:inline-flex; gap:3px; align-items:center; }
+.typing-dots span{ width:6px; height:6px; border-radius:50%; background:var(--text-tertiary); animation:typingBounce 1.2s infinite; }
+.typing-dots span:nth-child(2){ animation-delay:.15s; } .typing-dots span:nth-child(3){ animation-delay:.3s; }
+@keyframes typingBounce{ 0%,60%,100%{ transform:translateY(0); opacity:.5;} 30%{ transform:translateY(-4px); opacity:1;} }
+.usage-meter{ height:6px; border-radius:99px; background:var(--glass-strong); overflow:hidden; margin-top:.5rem; }
+.usage-meter > div{ height:100%; background:linear-gradient(90deg,var(--aurora-2),var(--aurora-1)); }
+
+/* ============================================================
+   LIVE CLASSES
+   ============================================================ */
+.course-card{ background:var(--glass); border:1px solid var(--glass-border); border-radius:18px; overflow:hidden; transition:.2s; }
+.course-card:hover{ border-color:var(--accent); transform:translateY(-2px); }
+.course-embed{ position:relative; width:100%; padding-top:56.25%; background:#000; }
+.course-embed iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+.live-badge{
+  display:inline-flex; align-items:center; gap:.35rem; background:var(--danger); color:#fff; font-size:.68rem; font-weight:700;
+  padding:.22rem .55rem; border-radius:999px; letter-spacing:.03em;
+}
+.live-badge .live-blip{ width:6px; height:6px; border-radius:50%; background:#fff; animation:blip 1.3s infinite; }
+@keyframes blip{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+/* ============================================================
+   PREMIUM / PRICING
+   ============================================================ */
+.plan-card{ background:var(--glass); border:1px solid var(--glass-border); border-radius:22px; padding:1.7rem 1.5rem; display:flex; flex-direction:column; }
+.plan-card.featured{ border-color:var(--accent); background:linear-gradient(160deg, var(--accent-soft), var(--glass) 65%); position:relative; box-shadow:0 25px 60px -25px rgba(124,108,246,.5); }
+.plan-card.featured::before{ content:'MOST POPULAR'; position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:linear-gradient(100deg,var(--aurora-1),var(--aurora-2)); color:#fff; font-size:.63rem; font-weight:700; letter-spacing:.05em; padding:.3rem .8rem; border-radius:999px; }
+.plan-price{ font-family:var(--font-display); font-size:2.2rem; font-weight:800; margin:.4rem 0; }
+.plan-price span{ font-size:.9rem; color:var(--text-tertiary); font-weight:500; }
+.plan-feat{ list-style:none; padding:0; margin:1.1rem 0; display:flex; flex-direction:column; gap:.6rem; font-size:.85rem; color:var(--text-secondary); }
+.plan-feat li{ display:flex; align-items:flex-start; gap:.5rem; }
+.plan-feat li svg{ width:16px; height:16px; color:var(--success); flex-shrink:0; margin-top:.15rem; }
+
+@media(max-width:900px){
+  #sidebar{position:fixed; left:0; top:0; bottom:0; z-index:50; transform:translateX(-105%); transition:transform .3s ease;}
+  #sidebar.open{transform:translateX(0);}
+  #sidebar-scrim{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:45; display:none;}
+  #sidebar-scrim.show{display:block;}
+}
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+
+<div class="aurora-field">
+  <div class="aurora-blob b1"></div>
+  <div class="aurora-blob b2"></div>
+  <div class="aurora-blob b3"></div>
+</div>
+
+<div id="toast-stack"></div>
+
+<!-- ===================== AUTH SCREEN (LOGIN / SIGNUP) ===================== -->
+<div id="auth-screen" style="display:none; min-height:100vh; align-items:stretch;">
+  <div class="auth-shell">
+
+    <!-- LEFT: brand / aurora showcase panel -->
+    <div class="auth-panel-left">
+      <div class="aurora-blob b1" style="opacity:.5;"></div>
+      <div class="aurora-blob b2" style="opacity:.4;"></div>
+      <div class="aurora-blob b3" style="opacity:.4;"></div>
+      <div style="position:relative; z-index:1; display:flex; flex-direction:column; height:100%;">
+        <div style="display:flex; align-items:center; gap:.6rem;">
+          <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--aurora-1),var(--aurora-2));display:flex;align-items:center;justify-content:center; font-family:var(--font-display); font-weight:800; color:#fff; font-size:1.05rem;">S</div>
+          <div class="font-display" style="font-weight:700; font-size:1.15rem; color:#fff;">StudyVerse<span style="color:#B9F3EC;">.AI</span></div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; padding:2rem 0; max-width:440px;">
+          <div class="font-display" style="font-size:2.1rem; line-height:1.15; font-weight:700; color:#fff;">Your entire study life, <span style="background:linear-gradient(100deg,#B9AEFF,#8FF0E5); -webkit-background-clip:text; background-clip:text; color:transparent;">finally in one orbit.</span></div>
+          <p style="color:rgba(255,255,255,.72); font-size:.92rem; margin-top:.9rem; line-height:1.6;">Timetables that build themselves, focus sessions that stick, and progress you can actually see — built for students from school through university.</p>
+
+          <!-- floating glass showcase cards (custom illustration) -->
+          <div class="auth-showcase">
+            <div class="showcase-card sc1">
+              <div style="font-size:.7rem; color:rgba(255,255,255,.6); font-weight:600;">PRODUCTIVITY</div>
+              <div style="display:flex; align-items:center; gap:.6rem; margin-top:.4rem;">
+                <svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#8FF0E5" stroke-width="4" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="20" transform="rotate(-90 18 18)"/></svg>
+                <div><div style="color:#fff; font-weight:700; font-size:1.05rem;" class="font-mono">78%</div><div style="color:rgba(255,255,255,.55); font-size:.66rem;">this week</div></div>
+              </div>
+            </div>
+            <div class="showcase-card sc2">
+              <div style="font-size:.7rem; color:rgba(255,255,255,.6); font-weight:600;">🔥 STREAK</div>
+              <div style="color:#fff; font-weight:700; font-size:1.3rem; margin-top:.3rem;" class="font-mono">12 days</div>
+            </div>
+            <div class="showcase-card sc3">
+              <div style="font-size:.7rem; color:rgba(255,255,255,.6); font-weight:600;">NEXT UP</div>
+              <div style="color:#fff; font-size:.8rem; margin-top:.35rem; font-weight:500;">Physics · Deep Focus</div>
+              <div style="color:rgba(255,255,255,.55); font-size:.7rem;">4:00 – 5:30 PM</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:1.6rem; color:rgba(255,255,255,.55); font-size:.78rem;">
+          <div>🎓 12,000+ students</div>
+          <div>⭐ 4.9 average rating</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: auth form panel -->
+    <div class="auth-panel-right">
+      <div class="auth-card">
+        <div class="auth-tabs" id="auth-tabs">
+          <button class="auth-tab active" id="tab-login" onclick="setAuthMode('login')">Sign in</button>
+          <button class="auth-tab" id="tab-signup" onclick="setAuthMode('signup')">Create account</button>
+        </div>
+
+        <div id="auth-form-wrap"></div>
+
+        <div class="auth-divider"><span>or continue with</span></div>
+        <div style="display:flex; gap:.7rem;">
+          <button class="btn-ghost auth-social" onclick="showToast('Google sign-in is a demo placeholder in this build 🙂')">
+            <svg width="17" height="17" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.85-.08-1.66-.22-2.44H12v4.62h6.44c-.28 1.5-1.13 2.77-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.8Z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3c-1.08.72-2.46 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.1C3.24 21.3 7.28 24 12 24Z"/><path fill="#FBBC05" d="M5.27 14.3a7.2 7.2 0 0 1 0-4.6v-3.1H1.26a12 12 0 0 0 0 10.8l4.01-3.1Z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.23 0 12 0 7.28 0 3.24 2.7 1.26 6.6l4.01 3.1C6.22 6.86 8.87 4.75 12 4.75Z"/></svg>
+            Google
+          </button>
+          <button class="btn-ghost auth-social" onclick="showToast('Apple sign-in is a demo placeholder in this build 🙂')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.475 2.207-1.24 2.98-.86.87-2.02 1.43-3.09 1.34-.13-1.1.47-2.24 1.22-2.98.87-.9 2.24-1.5 3.11-1.34ZM20.6 17.24c-.53 1.22-.78 1.77-1.47 2.85-.96 1.5-2.31 3.38-3.98 3.4-1.49.02-1.87-.98-3.89-.97-2.02.01-2.44.99-3.93.97-1.67-.02-2.96-1.72-3.92-3.22-2.69-4.13-2.97-8.98-1.31-11.56 1.18-1.84 3.04-2.92 4.79-2.92 1.78 0 2.9 1 4.37 1 1.42 0 2.29-1 4.36-1 1.56 0 3.21.85 4.39 2.32-3.86 2.11-3.23 7.62.59 9.13Z"/></svg>
+            Apple
+          </button>
+        </div>
+
+        <p style="text-align:center; font-size:.72rem; color:var(--text-tertiary); margin-top:1.4rem;">By continuing you agree this is a local demo — your data stays only in this browser.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ONBOARDING MODAL ===================== -->
+<div id="onboarding" class="modal-backdrop" style="display:none;">
+  <div class="glass" style="width:100%; max-width:560px; padding:2rem; max-height:90vh; overflow-y:auto;">
+    <div id="ob-progress" class="pbar" style="margin-bottom:1.4rem;"><div style="width:25%"></div></div>
+    <div id="ob-steps"></div>
+  </div>
+</div>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app" style="display:none;">
+  <div id="sidebar-scrim" onclick="toggleSidebar(false)"></div>
+  <div style="display:flex; min-height:100vh;">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="glass" style="width:250px; margin:1rem; padding:1.3rem 1rem; display:flex; flex-direction:column; border-radius:22px;">
+      <div style="display:flex; align-items:center; gap:.6rem; padding:.3rem .4rem 1.4rem;">
+        <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--aurora-1),var(--aurora-2));display:flex;align-items:center;justify-content:center; font-family:var(--font-display); font-weight:800; color:#fff;">S</div>
+        <div class="font-display" style="font-weight:700; font-size:1.05rem;">StudyVerse<span class="aurora-text">.AI</span></div>
+      </div>
+
+      <nav style="display:flex; flex-direction:column; gap:.25rem; flex:1;" id="nav-list"></nav>
+
+      <hr class="divider" style="margin:.8rem 0;">
+      <div id="sidebar-profile" class="glass-sm" style="padding:.7rem; display:flex; align-items:center; gap:.6rem; cursor:pointer;" onclick="navigate('settings')">
+        <div id="sb-avatar" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--aurora-3),var(--aurora-4)); display:flex; align-items:center; justify-content:center; font-weight:700; color:#20142a; font-size:.85rem;">S</div>
+        <div style="flex:1; min-width:0;">
+          <div id="sb-name" style="font-size:.82rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Student</div>
+          <div id="sb-level" style="font-size:.7rem; color:var(--text-tertiary);">Level 1 · 0 XP</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main style="flex:1; padding:1rem 1.4rem 2.5rem 0; min-width:0;">
+      <!-- TOPBAR -->
+      <header style="display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem .2rem 1.2rem;">
+        <div style="display:flex; align-items:center; gap:.7rem;">
+          <button class="icon-btn" style="display:none;" id="menu-btn" onclick="toggleSidebar(true)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="font-display" style="font-size:1.5rem; font-weight:700; margin:0;">Dashboard</h1>
+            <div id="page-subtitle" style="font-size:.83rem; color:var(--text-secondary);">Welcome back — let's make today count.</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:.6rem;">
+          <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme">
+            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+          <button class="icon-btn" onclick="showToast('🔔 No new notifications right now.')" title="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <div id="streak-chip" class="chip" style="background:var(--accent-soft); border-color:transparent; color:var(--text-primary); padding:.45rem .85rem;">
+            🔥 <span id="streak-count" class="font-mono">0</span> day streak
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEWS -->
+      <div id="view-dashboard" class="view"></div>
+      <div id="view-timetable" class="view"></div>
+      <div id="view-pomodoro" class="view"></div>
+      <div id="view-notes" class="view"></div>
+      <div id="view-assignments" class="view"></div>
+      <div id="view-goals" class="view"></div>
+      <div id="view-assistant" class="view"></div>
+      <div id="view-classes" class="view"></div>
+      <div id="view-analytics" class="view"></div>
+      <div id="view-premium" class="view"></div>
+      <div id="view-settings" class="view"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STUDYVERSE AI — APPLICATION SCRIPT
+   Modules: state, onboarding, router, dashboard, timetable,
+   pomodoro, notes, assignments, goals+habits, analytics, settings
+   Persistence: localStorage (demo data seeded on first run)
+   ============================================================ */
+
+/* ---------- ICONS (inline SVG strings, stroke-based, consistent set) ---------- */
+const ICONS = {
+  dashboard:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>`,
+  timetable:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>`,
+  pomodoro:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>`,
+  notes:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13l3 3v13H4z"/><path d="M8 9h9M8 13h9M8 17h5"/></svg>`,
+  assignments:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="m9 13 2 2 4-4"/></svg>`,
+  goals:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>`,
+  analytics:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>`,
+  settings:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.36.5.6 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>`,
+  flame:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 4-4 5-4 10a4 4 0 0 0 8 0c0-2-1-3-1-3s2 1 2 5a6 6 0 1 1-12 0c0-5 4-6 4-10 1 0 2 0 3-2Z"/></svg>`,
+  plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`,
+  trash:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>`,
+  pin:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M6 8h12l-1.5 4H7.5L6 8ZM12 12v10"/></svg>`,
+  star:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3.1 6.4 7 1-5 4.9 1.2 7-6.3-3.3L5.7 21.3l1.2-7-5-4.9 7-1L12 2Z"/></svg>`,
+  check:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>`,
+  bolt:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>`,
+  book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-3"/></svg>`,
+  clock:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`,
+  assistant:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>`,
+  live:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>`,
+  crown:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z"/></svg>`,
+  send:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 9-18 9 4-9-4-9Z"/></svg>`,
+  key:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="m10.5 12.5 9-9M16 6l2.5 2.5M19 3l2 2"/></svg>`,
+  sparkle:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>`,
+};
+
+const NAV = [
+  {id:'dashboard', label:'Dashboard', icon:'dashboard'},
+  {id:'timetable', label:'AI Timetable', icon:'timetable'},
+  {id:'pomodoro', label:'Focus Timer', icon:'pomodoro'},
+  {id:'notes', label:'Notes', icon:'notes'},
+  {id:'assignments', label:'Assignments', icon:'assignments'},
+  {id:'goals', label:'Goals & Habits', icon:'goals'},
+  {id:'assistant', label:'AI Assistant', icon:'assistant'},
+  {id:'classes', label:'Live Classes', icon:'live'},
+  {id:'analytics', label:'Analytics', icon:'analytics'},
+  {id:'premium', label:'Premium', icon:'crown'},
+  {id:'settings', label:'Settings', icon:'settings'},
+];
+
+/* ---------- STATE ---------- */
+const DB_PREFIX = 'studyverse_v1_';
+const USERS_KEY = 'studyverse_users';
+const SESSION_KEY = 'studyverse_session';
+let state = null;
+let currentEmail = null;
+function dbKeyFor(email){ return DB_PREFIX + email.toLowerCase().trim(); }
+
+function defaultState(){
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0,10);
+  const studyLog = [];
+  for(let i=13;i>=0;i--){
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    studyLog.push({date: fmt(d), minutes: Math.round(60+Math.random()*160), subject:['Math','Physics','Chemistry','English'][i%4]});
+  }
+  return {
+    onboarded:false,
+    theme:'dark',
+    profile:{ name:'', country:'', state:'', level:'', grade:'', board:'' },
+    gamification:{ xp:120, level:2, coins:40, streak:3, lastActive:fmt(today), badges:['Early Bird','First Note'] },
+    timetable:{ inputs:null, schedule:[] },
+    pomodoro:{ sessionsCompleted:7, totalFocusMinutes:245, mode:25 },
+    notes:[
+      {id:'n1', title:'Thermodynamics — Laws Summary', subject:'Physics', folder:'Physics', pinned:true, favorite:true, content:'1st Law: Energy conservation.\n2nd Law: Entropy increases in isolated systems.\n3rd Law: Entropy approaches constant as T→0.', updatedAt: fmt(today)},
+      {id:'n2', title:'Organic Chem — Nomenclature', subject:'Chemistry', folder:'Chemistry', pinned:false, favorite:false, content:'IUPAC naming rules: longest chain, lowest locants, substituent order alphabetically.', updatedAt: fmt(today)},
+    ],
+    assignments:[
+      {id:'a1', title:'Calculus Problem Set 4', subject:'Math', due: fmt(new Date(today.getTime()+2*86400000)), priority:'high', status:'in-progress', progress:60},
+      {id:'a2', title:'Essay: Industrial Revolution', subject:'History', due: fmt(new Date(today.getTime()+5*86400000)), priority:'medium', status:'not-started', progress:0},
+      {id:'a3', title:'Lab Report — Titration', subject:'Chemistry', due: fmt(new Date(today.getTime()-1*86400000)), priority:'high', status:'completed', progress:100},
+    ],
+    goals:[
+      {id:'g1', title:'Finish Physics syllabus', type:'long', progress:65},
+      {id:'g2', title:'Solve 20 math problems', type:'weekly', progress:40},
+      {id:'g3', title:'Revise Chemistry ch. 4', type:'daily', progress:0},
+    ],
+    habits:[
+      {id:'h1', name:'Wake up 6:30 AM', icon:'☀️', streak:5, done:false},
+      {id:'h2', name:'Read 20 min', icon:'📖', streak:9, done:true},
+      {id:'h3', name:'Exercise', icon:'🏃', streak:2, done:false},
+      {id:'h4', name:'Drink 8 glasses water', icon:'💧', streak:4, done:false},
+    ],
+    studyLog,
+    exams:[
+      {id:'e1', title:'Physics Mid-Term', date: fmt(new Date(today.getTime()+9*86400000))},
+      {id:'e2', title:'Math Unit Test', date: fmt(new Date(today.getTime()+16*86400000))},
+    ],
+    premium:{ active:false, plan:'free', since:null },
+    aiUsage:{ date: fmt(today), count:0 },
+    aiChats:{ quick:[], openai:[], gemini:[], claude:[], perplexity:[] },
+    courses:[],
+  };
+}
+
+function loadState(email){
+  currentEmail = email;
+  try{
+    const raw = localStorage.getItem(dbKeyFor(email));
+    state = raw ? JSON.parse(raw) : defaultState();
+  }catch(e){ state = defaultState(); }
+  if(!state) state = defaultState();
+  // migrate older saved accounts that predate newer fields
+  const d = defaultState();
+  if(!state.premium) state.premium = d.premium;
+  if(!state.aiUsage) state.aiUsage = d.aiUsage;
+  if(!state.aiChats) state.aiChats = d.aiChats;
+  if(!state.courses) state.courses = d.courses;
+}
+function saveState(){ if(!currentEmail) return; localStorage.setItem(dbKeyFor(currentEmail), JSON.stringify(state)); }
+
+/* ---------- AUTH (local demo accounts — data lives only in this browser) ---------- */
+function getUsers(){ try{ return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }catch(e){ return {}; } }
+function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function isValidEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+function passwordStrength(pw){
+  let score = 0;
+  if(pw.length>=8) score++;
+  if(/[A-Z]/.test(pw)) score++;
+  if(/[0-9]/.test(pw)) score++;
+  if(/[^A-Za-z0-9]/.test(pw)) score++;
+  return score; // 0-4
+}
+
+let authMode = 'login';
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode==='login');
+  document.getElementById('tab-signup').classList.toggle('active', mode==='signup');
+  renderAuthForm();
+}
+function showAuthScreen(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  setAuthMode('login');
+}
+function renderAuthForm(){
+  const wrap = document.getElementById('auth-form-wrap');
+  const eyeIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const mailIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>`;
+  const lockIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+  const userIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>`;
+
+  if(authMode==='login'){
+    wrap.innerHTML = `
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-sub">Sign in to pick up right where you left off.</div>
+      <div class="field-icon-wrap">${mailIcon}<input class="field" id="li-email" type="email" placeholder="you@example.com"></div>
+      <div class="field-icon-wrap">
+        ${lockIcon}<input class="field" id="li-password" type="password" placeholder="Password">
+        <button type="button" class="toggle-eye" onclick="togglePw('li-password')">${eyeIcon}</button>
+      </div>
+      <div class="form-error" id="login-error"></div>
+      <div class="auth-row-between">
+        <label style="display:flex; align-items:center; gap:.4rem; color:var(--text-secondary);"><input type="checkbox" id="li-remember" checked> Remember me</label>
+        <span class="auth-link" onclick="showToast('Password reset isn\\'t wired up in this demo yet 🔧')">Forgot password?</span>
+      </div>
+      <button class="btn-primary" style="width:100%; justify-content:center;" onclick="handleLogin()">Sign in</button>
+      <p style="text-align:center; font-size:.82rem; color:var(--text-secondary); margin-top:1.1rem;">New here? <span class="auth-link" onclick="setAuthMode('signup')">Create an account</span></p>
+    `;
+    wrap.querySelectorAll('input').forEach(i=>i.addEventListener('keydown', e=>{ if(e.key==='Enter') handleLogin(); }));
+  } else {
+    wrap.innerHTML = `
+      <div class="auth-title">Create your account ✨</div>
+      <div class="auth-sub">Start building your study system in under a minute.</div>
+      <div class="field-icon-wrap">${userIcon}<input class="field" id="su-name" placeholder="Full name"></div>
+      <div class="field-icon-wrap">${mailIcon}<input class="field" id="su-email" type="email" placeholder="you@example.com"></div>
+      <div class="field-icon-wrap">
+        ${lockIcon}<input class="field" id="su-password" type="password" placeholder="Create password" oninput="updatePwStrength(this.value)">
+        <button type="button" class="toggle-eye" onclick="togglePw('su-password')">${eyeIcon}</button>
+      </div>
+      <div class="pw-strength"><div id="pw-strength-bar"></div></div>
+      <div class="field-icon-wrap">
+        ${lockIcon}<input class="field" id="su-password2" type="password" placeholder="Confirm password">
+        <button type="button" class="toggle-eye" onclick="togglePw('su-password2')">${eyeIcon}</button>
+      </div>
+      <div class="form-error" id="signup-error"></div>
+      <label style="display:flex; align-items:center; gap:.5rem; font-size:.78rem; color:var(--text-secondary); margin:-.2rem 0 1.1rem;">
+        <input type="checkbox" id="su-terms" checked> I agree to the Terms and Privacy Policy
+      </label>
+      <button class="btn-primary" style="width:100%; justify-content:center;" onclick="handleSignup()">Create account</button>
+      <p style="text-align:center; font-size:.82rem; color:var(--text-secondary); margin-top:1.1rem;">Already have an account? <span class="auth-link" onclick="setAuthMode('login')">Sign in</span></p>
+    `;
+    wrap.querySelectorAll('input').forEach(i=>i.addEventListener('keydown', e=>{ if(e.key==='Enter') handleSignup(); }));
+  }
+}
+function togglePw(id){
+  const input = document.getElementById(id);
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+function updatePwStrength(pw){
+  const score = passwordStrength(pw);
+  const bar = document.getElementById('pw-strength-bar');
+  const colors = ['var(--danger)','var(--danger)','var(--warning)','var(--success)','var(--success)'];
+  const widths = [10,30,55,80,100];
+  bar.style.width = pw.length ? widths[score]+'%' : '0%';
+  bar.style.background = colors[score];
+}
+function handleSignup(){
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pw = document.getElementById('su-password').value;
+  const pw2 = document.getElementById('su-password2').value;
+  const terms = document.getElementById('su-terms').checked;
+  const errEl = document.getElementById('signup-error');
+  const err = m => { errEl.textContent = m; errEl.classList.add('show'); };
+  errEl.classList.remove('show');
+
+  if(!name) return err('Please enter your name.');
+  if(!isValidEmail(email)) return err('Please enter a valid email address.');
+  if(pw.length < 6) return err('Password must be at least 6 characters.');
+  if(pw !== pw2) return err('Passwords don\'t match.');
+  if(!terms) return err('Please accept the Terms to continue.');
+
+  const users = getUsers();
+  if(users[email.toLowerCase()]) return err('An account with this email already exists — try signing in.');
+
+  users[email.toLowerCase()] = { name, email, password: pw, createdAt: new Date().toISOString() };
+  saveUsers(users);
+  localStorage.setItem(SESSION_KEY, email.toLowerCase());
+
+  loadState(email);
+  obState = { step:1, name, country:'', level:'', grade:'', board:'' };
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('onboarding').style.display='flex';
+  renderOnboarding();
+  showToast(`Account created — welcome, ${name.split(' ')[0]}! 🎉`);
+}
+function handleLogin(){
+  const email = document.getElementById('li-email').value.trim();
+  const pw = document.getElementById('li-password').value;
+  const errEl = document.getElementById('login-error');
+  const err = m => { errEl.textContent = m; errEl.classList.add('show'); };
+  errEl.classList.remove('show');
+
+  if(!isValidEmail(email)) return err('Please enter a valid email address.');
+  const users = getUsers();
+  const user = users[email.toLowerCase()];
+  if(!user) return err('No account found with this email — try creating one.');
+  if(user.password !== pw) return err('Incorrect password. Please try again.');
+
+  localStorage.setItem(SESSION_KEY, email.toLowerCase());
+  loadState(email);
+  document.getElementById('auth-screen').style.display='none';
+  if(state.onboarded){
+    document.getElementById('app').style.display='block';
+    boot();
+  } else {
+    obState = { step:1, name:user.name, country:'', level:'', grade:'', board:'' };
+    document.getElementById('onboarding').style.display='flex';
+    renderOnboarding();
+  }
+  showToast(`Welcome back, ${user.name.split(' ')[0]}! 👋`);
+}
+function logout(){
+  localStorage.removeItem(SESSION_KEY);
+  currentEmail = null; state = null;
+  document.getElementById('app').style.display='none';
+  showAuthScreen();
+}
+
+/* ---------- TOAST ---------- */
+function showToast(msg){
+  const stack = document.getElementById('toast-stack');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  stack.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(30px)'; t.style.transition='.3s'; setTimeout(()=>t.remove(),300); }, 2800);
+}
+
+function addXP(amount){
+  state.gamification.xp += amount;
+  while(state.gamification.xp >= state.gamification.level*100){
+    state.gamification.xp -= state.gamification.level*100;
+    state.gamification.level++;
+    showToast(`🎉 Level up! You're now level ${state.gamification.level}`);
+  }
+  saveState();
+  renderProfileWidget();
+}
+
+/* ---------- THEME ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme);
+}
+function toggleTheme(){
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); saveState();
+}
+
+/* ---------- SIDEBAR / MOBILE ---------- */
+function toggleSidebar(open){
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sidebar-scrim').classList.toggle('show', open);
+}
+
+/* ---------- ONBOARDING ---------- */
+const OB_DATA = {
+  countries:['India','United States','United Kingdom','Canada','Australia','Germany','Japan','Singapore','UAE','Other'],
+  levels:['School','High School','College','University','Professional Exam'],
+  boardsByLevel:{
+    'School':['CBSE','ICSE','State Board','IB','IGCSE','Other'],
+    'High School':['CBSE','ICSE','State Board','IB','IGCSE','Other'],
+    'College':['University Curriculum','Community College','Other'],
+    'University':['Semester System','Annual System','Other'],
+    'Professional Exam':['JEE','NEET','UPSC','GRE','GMAT','GATE','SSC','SAT','ACT','CAT','Other'],
+  }
+};
+let obState = { step:1, name:'', country:'', level:'', grade:'', board:'' };
+
+function renderOnboarding(){
+  const steps = document.getElementById('ob-steps');
+  document.getElementById('ob-progress').firstElementChild.style.width = (obState.step/4*100)+'%';
+  if(obState.step===1){
+    steps.innerHTML = `
+      <div class="font-display" style="font-size:1.5rem;font-weight:700;">Welcome to StudyVerse<span class="aurora-text">.AI</span> 👋</div>
+      <p style="color:var(--text-secondary); font-size:.9rem; margin:.4rem 0 1.4rem;">Let's set up your study universe. First, what should we call you?</p>
+      <label class="field-label">Your name</label>
+      <input class="field" id="ob-name" placeholder="e.g. Aanya Sharma" value="${obState.name}">
+      <div style="display:flex; justify-content:flex-end; margin-top:1.6rem;">
+        <button class="btn-primary" onclick="obNext()">Continue →</button>
+      </div>`;
+  } else if(obState.step===2){
+    steps.innerHTML = `
+      <div class="font-display" style="font-size:1.3rem;font-weight:700;">Where are you studying? 🌍</div>
+      <p style="color:var(--text-secondary); font-size:.9rem; margin:.4rem 0 1.2rem;">This helps us personalize boards, exams and content.</p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem;" id="ob-country-grid">
+        ${OB_DATA.countries.map(c=>`<div class="pill-option ${obState.country===c?'selected':''}" onclick="obPick('country','${c}')">${c}</div>`).join('')}
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:1.6rem;">
+        <button class="btn-ghost" onclick="obBack()">← Back</button>
+        <button class="btn-primary" onclick="obNext()" ${!obState.country?'disabled style="opacity:.5;pointer-events:none;"':''}>Continue →</button>
+      </div>`;
+  } else if(obState.step===3){
+    steps.innerHTML = `
+      <div class="font-display" style="font-size:1.3rem;font-weight:700;">What's your education level? 🎓</div>
+      <p style="color:var(--text-secondary); font-size:.9rem; margin:.4rem 0 1.2rem;">Pick the level that fits you best right now.</p>
+      <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem;">
+        ${OB_DATA.levels.map(l=>`<div class="pill-option ${obState.level===l?'selected':''}" onclick="obPick('level','${l}')">${l}</div>`).join('')}
+      </div>
+      <label class="field-label" style="margin-top:1.2rem;">Class / Grade / Year</label>
+      <input class="field" id="ob-grade" placeholder="e.g. Grade 11, or 2nd Year B.Tech" value="${obState.grade}">
+      <div style="display:flex; justify-content:space-between; margin-top:1.6rem;">
+        <button class="btn-ghost" onclick="obBack()">← Back</button>
+        <button class="btn-primary" onclick="obNext()" ${!obState.level?'disabled style="opacity:.5;pointer-events:none;"':''}>Continue →</button>
+      </div>`;
+  } else if(obState.step===4){
+    const boards = OB_DATA.boardsByLevel[obState.level] || OB_DATA.boardsByLevel['School'];
+    steps.innerHTML = `
+      <div class="font-display" style="font-size:1.3rem;font-weight:700;">Last step — your board or exam 📘</div>
+      <p style="color:var(--text-secondary); font-size:.9rem; margin:.4rem 0 1.2rem;">We'll tailor your dashboard, resources and timetable to this.</p>
+      <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem; max-height:220px; overflow-y:auto;">
+        ${boards.map(b=>`<div class="pill-option ${obState.board===b?'selected':''}" onclick="obPick('board','${b}')">${b}</div>`).join('')}
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:1.6rem;">
+        <button class="btn-ghost" onclick="obBack()">← Back</button>
+        <button class="btn-primary" onclick="finishOnboarding()" ${!obState.board?'disabled style="opacity:.5;pointer-events:none;"':''}>Enter StudyVerse ✨</button>
+      </div>`;
+  }
+}
+function obPick(key,val){ obState[key]=val; renderOnboarding(); }
+function obNext(){
+  if(obState.step===1){ obState.name = document.getElementById('ob-name').value.trim() || 'Student'; }
+  if(obState.step===3){ obState.grade = document.getElementById('ob-grade').value.trim(); }
+  obState.step = Math.min(4, obState.step+1);
+  renderOnboarding();
+}
+function obBack(){ obState.step = Math.max(1, obState.step-1); renderOnboarding(); }
+function finishOnboarding(){
+  state.profile = { name:obState.name, country:obState.country, level:obState.level, grade:obState.grade, board:obState.board };
+  state.onboarded = true;
+  saveState();
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('app').style.display='block';
+  boot();
+  showToast(`Welcome aboard, ${state.profile.name.split(' ')[0]}! 🚀`);
+}
+
+/* ---------- ROUTER ---------- */
+let currentView = 'dashboard';
+function renderNav(){
+  const list = document.getElementById('nav-list');
+  list.innerHTML = NAV.map(n=>`
+    <a class="nav-item ${currentView===n.id?'active':''}" href="#" onclick="navigate('${n.id}');return false;">
+      ${ICONS[n.icon]} <span>${n.label}</span>
+    </a>`).join('');
+}
+const PAGE_META = {
+  dashboard:['Dashboard','Welcome back — let\'s make today count.'],
+  timetable:['AI Timetable Generator','Tell us your constraints, we\'ll build the plan.'],
+  pomodoro:['Focus Timer','Deep work, one session at a time.'],
+  notes:['Notes','Everything you\'re learning, organized by subject.'],
+  assignments:['Assignments','Track every deadline before it tracks you.'],
+  goals:['Goals & Habits','Small daily wins compound into big results.'],
+  assistant:['AI Assistant','Ask ChatGPT, Gemini, Claude or Perplexity — or use free instant AI.'],
+  classes:['Live Classes','Your YouTube courses, schedule and progress in one place.'],
+  analytics:['Analytics','Your study patterns, visualized.'],
+  premium:['Premium','Unlock unlimited AI, live class replays and deeper insights.'],
+  settings:['Settings','Your profile, theme and preferences.'],
+};
+function navigate(id){
+  currentView = id;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.getElementById('page-title').textContent = PAGE_META[id][0];
+  document.getElementById('page-subtitle').textContent = PAGE_META[id][1];
+  renderNav();
+  toggleSidebar(false);
+  const renderFn = {dashboard:renderDashboard, timetable:renderTimetable, pomodoro:renderPomodoro, notes:renderNotes, assignments:renderAssignments, goals:renderGoals, assistant:renderAssistant, classes:renderClasses, analytics:renderAnalytics, premium:renderPremium, settings:renderSettings}[id];
+  if(renderFn) renderFn();
+}
+
+/* ---------- PROFILE WIDGET (sidebar) ---------- */
+function renderProfileWidget(){
+  document.getElementById('sb-name').textContent = state.profile.name || 'Student';
+  document.getElementById('sb-avatar').textContent = (state.profile.name||'S').trim()[0].toUpperCase();
+  document.getElementById('sb-level').innerHTML = `Level ${state.gamification.level} · ${state.gamification.xp} XP${state.premium.active?' · <span style="color:var(--aurora-4);">👑 Premium</span>':''}`;
+  document.getElementById('streak-count').textContent = state.gamification.streak;
+}
+
+/* ---------- helper: aurora ring svg ---------- */
+function ringSVG(pct, size=120, stroke=10, id=''){
+  const r = (size-stroke)/2, c = 2*Math.PI*r, offset = c*(1-pct/100);
+  return `<svg class="ring-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <defs><linearGradient id="grad${id}" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="var(--aurora-1)"/><stop offset="55%" stop-color="var(--aurora-2)"/><stop offset="100%" stop-color="var(--aurora-3)"/>
+    </linearGradient></defs>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--glass-strong)" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="url(#grad${id})" stroke-width="${stroke}" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${offset}" transform="rotate(-90 ${size/2} ${size/2})"/>
+  </svg>`;
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+const QUOTES = [
+  "Small steps every day beat big leaps once in a while.",
+  "Discipline is choosing between what you want now and what you want most.",
+  "Focus on progress, not perfection.",
+  "Your future self is watching you right now through memories.",
+  "Consistency turns average into excellence.",
+];
+function daysUntil(dateStr){
+  const d1 = new Date(dateStr+'T00:00:00'), d0 = new Date(); d0.setHours(0,0,0,0);
+  return Math.round((d1-d0)/86400000);
+}
+function renderDashboard(){
+  const el = document.getElementById('view-dashboard');
+  const todayMinutes = state.studyLog[state.studyLog.length-1]?.minutes || 0;
+  const weekMinutes = state.studyLog.slice(-7).reduce((a,b)=>a+b.minutes,0);
+  const productivity = Math.min(100, Math.round((weekMinutes/ (7*180)) * 100));
+  const upcomingAssignments = [...state.assignments].filter(a=>a.status!=='completed').sort((a,b)=>new Date(a.due)-new Date(b.due)).slice(0,3);
+  const quote = QUOTES[new Date().getDate() % QUOTES.length];
+
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:2fr 1fr; gap:1.1rem;" class="dash-grid">
+    <div class="glass card-hover" style="padding:1.6rem; grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; background:linear-gradient(120deg, var(--accent-soft), transparent 60%);">
+      <div>
+        <div style="font-size:.8rem; color:var(--text-secondary); font-weight:600;">TODAY'S FOCUS</div>
+        <div class="font-display" style="font-size:1.5rem; font-weight:700; margin-top:.2rem;">Hey ${state.profile.name.split(' ')[0]||'there'}, ready to build momentum? 🚀</div>
+        <p style="color:var(--text-secondary); font-size:.88rem; margin-top:.4rem; max-width:480px;">"${quote}"</p>
+        <div style="display:flex; gap:.6rem; margin-top:1rem;">
+          <button class="btn-primary" onclick="navigate('pomodoro')">${ICONS.pomodoro} Start focus session</button>
+          <button class="btn-ghost" onclick="navigate('timetable')">Generate timetable</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:.9rem; display:flex; align-items:center; justify-content:between; gap:.5rem;">📅 Today's Schedule</div>
+      <div id="dash-schedule" style="display:flex; flex-direction:column; gap:.6rem;"></div>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem; display:flex; flex-direction:column; align-items:center; text-align:center;">
+      <div style="font-weight:600; margin-bottom:.6rem; align-self:flex-start;">⚡ Productivity Score</div>
+      <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+        ${ringSVG(productivity,130,11,'prod')}
+        <div style="position:absolute; text-align:center;">
+          <div class="font-mono" style="font-size:1.6rem; font-weight:700;">${productivity}%</div>
+          <div style="font-size:.68rem; color:var(--text-tertiary);">this week</div>
+        </div>
+      </div>
+      <div style="font-size:.78rem; color:var(--text-secondary); margin-top:.7rem;">${todayMinutes} min studied today</div>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:.9rem;">📌 Upcoming Assignments</div>
+      <div style="display:flex; flex-direction:column; gap:.65rem;">
+        ${upcomingAssignments.map(a=>`
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:.5rem;">
+            <div style="min-width:0;">
+              <div style="font-size:.85rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${a.title}</div>
+              <div style="font-size:.72rem; color:var(--text-tertiary);">${a.subject} · due ${a.due}</div>
+            </div>
+            <span class="chip chip-${a.priority==='high'?'high':a.priority==='medium'?'med':'low'}">${a.priority}</span>
+          </div>`).join('') || `<div style="color:var(--text-tertiary); font-size:.85rem;">Nothing due — enjoy the calm 🌿</div>`}
+      </div>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:.9rem;">⏳ Exam Countdown</div>
+      <div style="display:flex; flex-direction:column; gap:.8rem;">
+        ${state.exams.map(e=>`
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div style="font-size:.85rem; font-weight:500;">${e.title}</div>
+            <div class="font-mono aurora-text" style="font-weight:700; font-size:.95rem;">${daysUntil(e.date)}d</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem; cursor:pointer;" onclick="navigate('assistant')">
+      <div style="font-weight:600; margin-bottom:.7rem; display:flex; align-items:center; justify-content:space-between;">
+        <span>${ICONS.assistant} AI Assistant</span>
+        <span class="chip" style="background:var(--accent-soft); border-color:transparent;">${state.premium.active?'Unlimited':aiUsageToday()+'/'+FREE_DAILY_LIMIT+' today'}</span>
+      </div>
+      <p style="font-size:.8rem; color:var(--text-secondary); margin-bottom:.8rem;">Ask ChatGPT, Gemini, Claude or Perplexity — or use free Quick AI, no key needed.</p>
+      <button class="btn-ghost" style="width:100%; justify-content:center;" onclick="event.stopPropagation(); navigate('assistant')">Open Assistant →</button>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem; cursor:pointer;" onclick="navigate('classes')">
+      <div style="font-weight:600; margin-bottom:.7rem; display:flex; align-items:center; justify-content:space-between;">
+        <span>${ICONS.live} Live Classes</span>
+        ${liveNowBanner() ? `<span class="live-badge"><span class="live-blip"></span>LIVE</span>` : `<span class="chip">${state.courses.length} saved</span>`}
+      </div>
+      <p style="font-size:.8rem; color:var(--text-secondary); margin-bottom:.8rem;">${state.courses[0] ? 'Next up: '+state.courses[0].title : 'Add your YouTube courses and never lose track of a class.'}</p>
+      <button class="btn-ghost" style="width:100%; justify-content:center;" onclick="event.stopPropagation(); navigate('classes')">Open Classes →</button>
+    </div>
+
+    <div class="glass card-hover" style="padding:1.4rem; grid-column:span 2;">
+      <div style="font-weight:600; margin-bottom:.9rem;">📈 Weekly Progress</div>
+      <div style="height:160px;"><canvas id="dash-week-chart"></canvas></div>
+    </div>
+
+    ${!state.premium.active ? `
+    <div class="glass card-hover" style="padding:1.4rem; grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; background:linear-gradient(100deg, rgba(255,197,92,.12), transparent 60%);">
+      <div style="display:flex; align-items:center; gap:.9rem;">
+        <div style="font-size:1.6rem;">👑</div>
+        <div>
+          <div style="font-weight:700; font-size:.95rem;">Go Premium for unlimited AI &amp; classes</div>
+          <div style="font-size:.8rem; color:var(--text-secondary);">Unlimited Quick AI messages, unlimited saved classes, and deeper analytics.</div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="navigate('premium')">${ICONS.crown} See plans</button>
+    </div>` : ''}
+  </div>
+  <style>@media(max-width:900px){.dash-grid{grid-template-columns:1fr !important;} .dash-grid > div[style*="grid-column:span 2"]{grid-column:auto !important;}}</style>
+  `;
+
+  const scheduleWrap = document.getElementById('dash-schedule');
+  const todaysBlocks = (state.timetable.schedule[0]?.blocks) || [
+    {time:'7:00 - 8:00', label:'Morning Revision', tag:'Physics'},
+    {time:'4:00 - 5:30', label:'Focused Study', tag:'Math'},
+    {time:'8:00 - 8:45', label:'Light Review', tag:'English'},
+  ];
+  scheduleWrap.innerHTML = todaysBlocks.map(b=>`
+    <div style="display:flex; align-items:center; gap:.7rem;">
+      <div class="font-mono" style="font-size:.72rem; color:var(--text-tertiary); width:82px; flex-shrink:0;">${b.time}</div>
+      <div style="flex:1; background:var(--glass-strong); border-radius:10px; padding:.5rem .7rem; font-size:.82rem; display:flex; justify-content:space-between;">
+        <span>${b.label}</span><span style="color:var(--text-tertiary);">${b.tag}</span>
+      </div>
+    </div>`).join('');
+
+  const ctx = document.getElementById('dash-week-chart');
+  if(ctx){
+    const last7 = state.studyLog.slice(-7);
+    new Chart(ctx, {
+      type:'bar',
+      data:{ labels: last7.map(d=>new Date(d.date).toLocaleDateString('en',{weekday:'short'})),
+        datasets:[{ data: last7.map(d=>d.minutes), backgroundColor: ctxGradient(ctx), borderRadius:8, maxBarThickness:34 }]},
+      options:{ plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(150,150,180,.12)'}, ticks:{color:getCss('--text-tertiary')} }, x:{ grid:{display:false}, ticks:{color:getCss('--text-tertiary')} } }, responsive:true, maintainAspectRatio:false }
+    });
+  }
+}
+function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function ctxGradient(canvas){
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createLinearGradient(0,0,0,160);
+  g.addColorStop(0, '#7C6CF6'); g.addColorStop(1,'#3DD9C8');
+  return g;
+}
+
+/* ============================================================
+   AI TIMETABLE GENERATOR
+   ============================================================ */
+function renderTimetable(){
+  const el = document.getElementById('view-timetable');
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:380px 1fr; gap:1.1rem;" class="tt-grid">
+    <div class="glass" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:1rem;">⚙️ Build your plan</div>
+      <label class="field-label">Exam date</label>
+      <input type="date" id="tt-examdate" class="field" style="margin-bottom:.8rem;">
+      <label class="field-label">Subjects (comma separated)</label>
+      <input id="tt-subjects" class="field" placeholder="Math, Physics, Chemistry, English" style="margin-bottom:.8rem;">
+      <label class="field-label">Weak subjects (comma separated)</label>
+      <input id="tt-weak" class="field" placeholder="Chemistry" style="margin-bottom:.8rem;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div><label class="field-label">Available hours/day</label><input id="tt-hours" type="number" min="1" max="16" value="4" class="field"></div>
+        <div><label class="field-label">Break every (min)</label><input id="tt-break" type="number" min="10" max="60" value="30" class="field"></div>
+      </div>
+      <label class="field-label" style="margin-top:.8rem;">Preferred study time</label>
+      <select id="tt-preftime" class="field" style="margin-bottom:.8rem;">
+        <option>Early Morning</option><option>Morning</option><option selected>Afternoon</option><option>Evening</option><option>Night</option>
+      </select>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div><label class="field-label">School / coaching ends</label><input id="tt-schoolend" type="time" value="15:30" class="field"></div>
+        <div><label class="field-label">Sleep time</label><input id="tt-sleep" type="time" value="22:30" class="field"></div>
+      </div>
+      <button class="btn-primary" style="width:100%; justify-content:center; margin-top:1.3rem;" onclick="generateTimetable()">✨ Generate smart timetable</button>
+    </div>
+    <div class="glass" style="padding:1.4rem; min-height:420px;">
+      <div style="font-weight:600; margin-bottom:1rem;">🗓️ Your Optimized Week</div>
+      <div id="tt-output"></div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.tt-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  renderTimetableOutput();
+}
+function generateTimetable(){
+  const subjectsRaw = document.getElementById('tt-subjects').value.trim();
+  if(!subjectsRaw){ showToast('Add at least one subject first 📚'); return; }
+  const subjects = subjectsRaw.split(',').map(s=>s.trim()).filter(Boolean);
+  const weak = document.getElementById('tt-weak').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const hours = parseFloat(document.getElementById('tt-hours').value)||3;
+  const breakMin = parseInt(document.getElementById('tt-break').value)||30;
+  const prefTime = document.getElementById('tt-preftime').value;
+  const schoolEnd = document.getElementById('tt-schoolend').value;
+  const examDate = document.getElementById('tt-examdate').value;
+
+  const startHourMap = {'Early Morning':'05:30','Morning':'08:00','Afternoon':schoolEnd||'16:00','Evening':'18:00','Night':'20:00'};
+  let [sh, sm] = (startHourMap[prefTime]||'16:00').split(':').map(Number);
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const schedule = days.map((day, di) => {
+    const blocks = [];
+    let curH = sh, curM = sm;
+    // weight weak subjects with more frequency
+    const pool = [];
+    subjects.forEach(s => { pool.push(s); if(weak.includes(s)) pool.push(s); });
+    const dayHours = hours;
+    let remainingMin = dayHours*60;
+    let si = di % pool.length;
+    while(remainingMin > 20){
+      const blockLen = Math.min(50, remainingMin);
+      const subject = pool[si % pool.length]; si++;
+      const startStr = `${String(curH).padStart(2,'0')}:${String(curM).padStart(2,'0')}`;
+      curM += blockLen; while(curM>=60){curM-=60; curH++;}
+      const endStr = `${String(curH).padStart(2,'0')}:${String(curM).padStart(2,'0')}`;
+      blocks.push({time:`${startStr} - ${endStr}`, label: weak.includes(subject) ? `Deep Focus` : `Study Session`, tag: subject});
+      remainingMin -= blockLen;
+      if(remainingMin > 20){
+        const bStart = `${String(curH).padStart(2,'0')}:${String(curM).padStart(2,'0')}`;
+        curM += breakMin; while(curM>=60){curM-=60; curH++;}
+        const bEnd = `${String(curH).padStart(2,'0')}:${String(curM).padStart(2,'0')}`;
+        blocks.push({time:`${bStart} - ${bEnd}`, label:'Break', tag:'Rest'});
+        remainingMin -= breakMin;
+      }
+    }
+    // revision block on weekends
+    if(day==='Sat'||day==='Sun'){ blocks.push({time:'—', label:'Mock Test / Full Revision', tag: weak[0]||subjects[0]}); }
+    return {day, blocks};
+  });
+
+  state.timetable = { inputs:{subjects, weak, hours, breakMin, prefTime, examDate}, schedule };
+  saveState();
+  addXP(15);
+  renderTimetableOutput();
+  showToast('✨ Timetable generated and saved!');
+}
+function renderTimetableOutput(){
+  const out = document.getElementById('tt-output');
+  if(!out) return;
+  const sched = state.timetable.schedule;
+  if(!sched || !sched.length){
+    out.innerHTML = `<div style="color:var(--text-tertiary); font-size:.88rem; padding:2rem 0; text-align:center;">Fill in your details and generate your first AI-optimized timetable. It'll balance focus blocks, breaks and weak-subject revision automatically.</div>`;
+    return;
+  }
+  out.innerHTML = `<div class="hscroll">
+    ${sched.map(d=>`
+      <div class="glass-sm" style="min-width:210px; padding:.9rem;">
+        <div style="font-weight:700; margin-bottom:.6rem; font-size:.9rem;">${d.day}</div>
+        <div style="display:flex; flex-direction:column; gap:.4rem;">
+          ${d.blocks.map(b=>`
+            <div style="background:${b.tag==='Rest'?'var(--glass)':'var(--accent-soft)'}; border-radius:9px; padding:.4rem .55rem;">
+              <div class="font-mono" style="font-size:.66rem; color:var(--text-tertiary);">${b.time}</div>
+              <div style="font-size:.78rem; font-weight:500;">${b.label}</div>
+              <div style="font-size:.7rem; color:var(--text-secondary);">${b.tag}</div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ============================================================
+   POMODORO
+   ============================================================ */
+let pomo = { total:25*60, remaining:25*60, running:false, timer:null, mode:'Focus' };
+function renderPomodoro(){
+  const el = document.getElementById('view-pomodoro');
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:1fr 320px; gap:1.1rem;" class="pomo-grid">
+    <div class="glass" style="padding:2rem; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+      <div style="display:flex; gap:.5rem; margin-bottom:1.6rem;">
+        ${[[25,5,'Classic'],[50,10,'Deep Work'],[90,20,'Marathon']].map(([f,b,label])=>`
+          <button class="btn-ghost" onclick="setPomoPreset(${f},${b})" style="font-size:.78rem; padding:.5rem 1rem;">${label} ${f}/${b}</button>`).join('')}
+        <button class="btn-ghost" onclick="customPomoPrompt()" style="font-size:.78rem; padding:.5rem 1rem;">Custom</button>
+      </div>
+      <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+        ${ringSVG(0,260,14,'pomo')}
+        <div style="position:absolute; text-align:center;">
+          <div id="pomo-time" class="font-mono" style="font-size:2.6rem; font-weight:700;">25:00</div>
+          <div id="pomo-mode" style="font-size:.8rem; color:var(--text-secondary); margin-top:.2rem;">Focus session</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:.8rem; margin-top:1.8rem;">
+        <button class="btn-primary" id="pomo-toggle" onclick="togglePomo()">▶ Start</button>
+        <button class="btn-ghost" onclick="resetPomo()">↺ Reset</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:1.1rem;">
+      <div class="glass-sm" style="padding:1.2rem;">
+        <div style="font-weight:600; margin-bottom:.7rem;">📊 Focus stats</div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:.5rem;"><span style="color:var(--text-secondary); font-size:.85rem;">Sessions completed</span><span class="font-mono" style="font-weight:700;">${state.pomodoro.sessionsCompleted}</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-secondary); font-size:.85rem;">Total focus time</span><span class="font-mono" style="font-weight:700;">${Math.floor(state.pomodoro.totalFocusMinutes/60)}h ${state.pomodoro.totalFocusMinutes%60}m</span></div>
+      </div>
+      <div class="glass-sm" style="padding:1.2rem;">
+        <div style="font-weight:600; margin-bottom:.7rem;">🏆 Achievements</div>
+        <div style="display:flex; flex-wrap:wrap; gap:.5rem;">
+          ${state.gamification.badges.map(b=>`<span class="chip" style="background:var(--accent-soft); border-color:transparent;">⭐ ${b}</span>`).join('')}
+        </div>
+      </div>
+      <div class="glass-sm" style="padding:1.2rem; font-size:.82rem; color:var(--text-secondary); line-height:1.5;">
+        💡 Tip: Silence notifications and keep water nearby. Each completed session earns you <b style="color:var(--text-primary)">+10 XP</b>.
+      </div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.pomo-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  updatePomoDisplay();
+}
+function setPomoPreset(f,b){
+  clearInterval(pomo.timer); pomo.running=false;
+  pomo.total = f*60; pomo.remaining = f*60; pomo.breakLen = b*60;
+  updatePomoDisplay();
+}
+function customPomoPrompt(){
+  const v = prompt('Custom focus length in minutes:', '35');
+  if(v && !isNaN(v)) setPomoPreset(parseInt(v), 5);
+}
+function togglePomo(){
+  const btn = document.getElementById('pomo-toggle');
+  if(pomo.running){
+    clearInterval(pomo.timer); pomo.running=false; btn.textContent='▶ Start';
+  } else {
+    pomo.running=true; btn.textContent='⏸ Pause';
+    pomo.timer = setInterval(()=>{
+      pomo.remaining--;
+      if(pomo.remaining<=0){
+        clearInterval(pomo.timer); pomo.running=false;
+        state.pomodoro.sessionsCompleted++;
+        state.pomodoro.totalFocusMinutes += Math.round(pomo.total/60);
+        addXP(10);
+        showToast('✅ Session complete! +10 XP');
+        saveState();
+        pomo.remaining = pomo.total;
+        renderPomodoro();
+        return;
+      }
+      updatePomoDisplay();
+    }, 1000);
+  }
+}
+function resetPomo(){ clearInterval(pomo.timer); pomo.running=false; pomo.remaining=pomo.total; updatePomoDisplay(); const b=document.getElementById('pomo-toggle'); if(b)b.textContent='▶ Start'; }
+function updatePomoDisplay(){
+  const m = Math.floor(pomo.remaining/60), s = pomo.remaining%60;
+  const timeEl = document.getElementById('pomo-time');
+  if(timeEl) timeEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const pct = 100 - Math.round((pomo.remaining/pomo.total)*100);
+  const svgWrap = timeEl?.parentElement?.previousElementSibling;
+  const ring = document.querySelector('.ring-svg circle:nth-child(3)');
+  if(ring){
+    const r = ring.getAttribute('r'); const c = 2*Math.PI*r;
+    ring.style.strokeDasharray = c;
+    ring.style.strokeDashoffset = c*(1-pct/100);
+  }
+}
+
+/* ============================================================
+   NOTES
+   ============================================================ */
+let notesFilter = { search:'', folder:'All' };
+function renderNotes(){
+  const el = document.getElementById('view-notes');
+  const folders = ['All', ...new Set(state.notes.map(n=>n.folder))];
+  el.innerHTML = `
+  <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
+    <input class="field" style="max-width:280px;" placeholder="🔍 Search notes..." oninput="notesFilter.search=this.value; renderNotesList();">
+    <div style="display:flex; gap:.4rem;" id="notes-folder-chips">
+      ${folders.map(f=>`<button class="btn-ghost" style="padding:.45rem .9rem; font-size:.78rem;" onclick="notesFilter.folder='${f}'; renderNotesList();">${f}</button>`).join('')}
+    </div>
+    <button class="btn-primary" style="margin-left:auto;" onclick="openNoteEditor()">${ICONS.plus} New note</button>
+  </div>
+  <div id="notes-list" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem;"></div>
+  `;
+  renderNotesList();
+}
+function renderNotesList(){
+  const wrap = document.getElementById('notes-list');
+  if(!wrap) return;
+  let list = state.notes.filter(n =>
+    (notesFilter.folder==='All'||n.folder===notesFilter.folder) &&
+    (n.title.toLowerCase().includes(notesFilter.search.toLowerCase()) || n.content.toLowerCase().includes(notesFilter.search.toLowerCase()))
+  );
+  list.sort((a,b)=> (b.pinned-a.pinned));
+  wrap.innerHTML = list.map(n=>`
+    <div class="glass-sm card-hover" style="padding:1.1rem; cursor:pointer;" onclick="openNoteEditor('${n.id}')">
+      <div style="display:flex; justify-content:space-between; align-items:start; gap:.4rem;">
+        <div style="font-weight:600; font-size:.92rem;">${n.pinned?'📌 ':''}${n.title}</div>
+        <button class="icon-btn" style="width:28px;height:28px;" onclick="event.stopPropagation(); toggleFavNote('${n.id}')">${n.favorite?'⭐':'☆'}</button>
+      </div>
+      <div style="font-size:.78rem; color:var(--text-tertiary); margin:.4rem 0;">${n.folder} · ${n.updatedAt}</div>
+      <div style="font-size:.82rem; color:var(--text-secondary); overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;">${n.content}</div>
+    </div>`).join('') || `<div style="color:var(--text-tertiary); grid-column:1/-1; text-align:center; padding:2rem;">No notes yet. Create your first one ✍️</div>`;
+}
+function toggleFavNote(id){ const n = state.notes.find(x=>x.id===id); n.favorite=!n.favorite; saveState(); renderNotesList(); }
+function openNoteEditor(id){
+  const note = id ? state.notes.find(n=>n.id===id) : {id:null, title:'', content:'', folder:'General', pinned:false, favorite:false};
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="glass" style="width:100%; max-width:560px; padding:1.6rem;">
+      <input class="field font-display" id="note-title" style="font-size:1.1rem; font-weight:700; margin-bottom:.8rem;" placeholder="Note title" value="${note.title.replace(/"/g,'&quot;')}">
+      <div style="display:flex; gap:.6rem; margin-bottom:.8rem;">
+        <input class="field" id="note-folder" placeholder="Folder / Subject" value="${note.folder}" style="max-width:200px;">
+        <label style="display:flex; align-items:center; gap:.4rem; font-size:.8rem; color:var(--text-secondary);"><input type="checkbox" id="note-pin" ${note.pinned?'checked':''}> Pin</label>
+      </div>
+      <textarea class="field" id="note-content" rows="8" placeholder="Write your notes...">${note.content}</textarea>
+      <div style="display:flex; justify-content:space-between; margin-top:1.1rem;">
+        <button class="btn-ghost" onclick="this.closest('.modal-backdrop').remove()">Cancel</button>
+        <div style="display:flex; gap:.6rem;">
+          ${id?`<button class="btn-ghost" style="color:var(--danger);" onclick="deleteNote('${id}'); this.closest('.modal-backdrop').remove();">${ICONS.trash} Delete</button>`:''}
+          <button class="btn-primary" onclick="saveNote('${id||''}')">Save note</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(backdrop);
+}
+function saveNote(id){
+  const title = document.getElementById('note-title').value.trim() || 'Untitled note';
+  const folder = document.getElementById('note-folder').value.trim() || 'General';
+  const content = document.getElementById('note-content').value;
+  const pinned = document.getElementById('note-pin').checked;
+  const today = new Date().toISOString().slice(0,10);
+  if(id){
+    const n = state.notes.find(x=>x.id===id);
+    Object.assign(n, {title, folder, content, pinned, updatedAt:today});
+  } else {
+    state.notes.unshift({id:'n'+Date.now(), title, folder, content, pinned, favorite:false, updatedAt:today});
+    addXP(5);
+  }
+  saveState();
+  document.querySelector('.modal-backdrop').remove();
+  renderNotes();
+  showToast('📝 Note saved');
+}
+function deleteNote(id){ state.notes = state.notes.filter(n=>n.id!==id); saveState(); renderNotes(); showToast('Note deleted'); }
+
+/* ============================================================
+   ASSIGNMENTS
+   ============================================================ */
+function renderAssignments(){
+  const el = document.getElementById('view-assignments');
+  el.innerHTML = `
+  <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
+    <button class="btn-primary" onclick="openAssignmentEditor()">${ICONS.plus} New assignment</button>
+  </div>
+  <div id="assign-list" style="display:flex; flex-direction:column; gap:.8rem;"></div>
+  `;
+  renderAssignList();
+}
+function renderAssignList(){
+  const wrap = document.getElementById('assign-list');
+  const sorted = [...state.assignments].sort((a,b)=> (a.status==='completed')-(b.status==='completed') || new Date(a.due)-new Date(b.due));
+  wrap.innerHTML = sorted.map(a=>`
+    <div class="glass-sm card-hover" style="padding:1.1rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+      <button class="icon-btn" style="border-color:${a.status==='completed'?'var(--success)':'var(--glass-border)'}; color:${a.status==='completed'?'var(--success)':'var(--text-secondary)'};" onclick="toggleAssignDone('${a.id}')">${a.status==='completed'?ICONS.check:''}</button>
+      <div style="flex:1; min-width:180px; ${a.status==='completed'?'opacity:.55; text-decoration:line-through;':''}">
+        <div style="font-weight:600; font-size:.92rem;">${a.title}</div>
+        <div style="font-size:.76rem; color:var(--text-tertiary);">${a.subject} · Due ${a.due} (${daysUntil(a.due)>=0?daysUntil(a.due)+'d left':'overdue'})</div>
+      </div>
+      <div style="width:120px;">
+        <div class="pbar"><div style="width:${a.progress}%"></div></div>
+        <div style="font-size:.68rem; color:var(--text-tertiary); margin-top:.2rem;" class="font-mono">${a.progress}%</div>
+      </div>
+      <span class="chip chip-${a.priority==='high'?'high':a.priority==='medium'?'med':'low'}">${a.priority}</span>
+      <button class="icon-btn" onclick="openAssignmentEditor('${a.id}')">✎</button>
+      <button class="icon-btn" style="color:var(--danger);" onclick="deleteAssignment('${a.id}')">${ICONS.trash}</button>
+    </div>`).join('') || `<div style="text-align:center; color:var(--text-tertiary); padding:2rem;">No assignments yet — you're all caught up 🎉</div>`;
+}
+function toggleAssignDone(id){
+  const a = state.assignments.find(x=>x.id===id);
+  a.status = a.status==='completed' ? 'in-progress' : 'completed';
+  a.progress = a.status==='completed' ? 100 : a.progress;
+  if(a.status==='completed') addXP(8);
+  saveState(); renderAssignList();
+}
+function deleteAssignment(id){ state.assignments = state.assignments.filter(a=>a.id!==id); saveState(); renderAssignList(); }
+function openAssignmentEditor(id){
+  const a = id ? state.assignments.find(x=>x.id===id) : {id:null,title:'',subject:'',due:new Date().toISOString().slice(0,10),priority:'medium',status:'not-started',progress:0};
+  const backdrop = document.createElement('div'); backdrop.className='modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="glass" style="width:100%; max-width:440px; padding:1.6rem;">
+      <div class="font-display" style="font-weight:700; font-size:1.1rem; margin-bottom:1rem;">${id?'Edit':'New'} assignment</div>
+      <label class="field-label">Title</label>
+      <input class="field" id="as-title" value="${a.title.replace(/"/g,'&quot;')}" style="margin-bottom:.7rem;">
+      <label class="field-label">Subject</label>
+      <input class="field" id="as-subject" value="${a.subject}" style="margin-bottom:.7rem;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem;">
+        <div><label class="field-label">Due date</label><input type="date" class="field" id="as-due" value="${a.due}"></div>
+        <div><label class="field-label">Priority</label>
+          <select class="field" id="as-priority">
+            ${['high','medium','low'].map(p=>`<option ${a.priority===p?'selected':''}>${p}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <label class="field-label" style="margin-top:.7rem;">Progress: <span id="as-progress-val">${a.progress}</span>%</label>
+      <input type="range" min="0" max="100" value="${a.progress}" id="as-progress" style="width:100%;" oninput="document.getElementById('as-progress-val').textContent=this.value">
+      <div style="display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.2rem;">
+        <button class="btn-ghost" onclick="this.closest('.modal-backdrop').remove()">Cancel</button>
+        <button class="btn-primary" onclick="saveAssignment('${id||''}')">Save</button>
+      </div>
+    </div>`;
+  document.body.appendChild(backdrop);
+}
+function saveAssignment(id){
+  const title = document.getElementById('as-title').value.trim()||'Untitled';
+  const subject = document.getElementById('as-subject').value.trim()||'General';
+  const due = document.getElementById('as-due').value;
+  const priority = document.getElementById('as-priority').value;
+  const progress = parseInt(document.getElementById('as-progress').value);
+  const status = progress===100 ? 'completed' : progress>0 ? 'in-progress' : 'not-started';
+  if(id){ Object.assign(state.assignments.find(x=>x.id===id), {title,subject,due,priority,progress,status}); }
+  else { state.assignments.push({id:'a'+Date.now(), title,subject,due,priority,progress,status}); addXP(5); }
+  saveState(); document.querySelector('.modal-backdrop').remove(); renderAssignList(); showToast('Assignment saved ✅');
+}
+
+/* ============================================================
+   GOALS & HABITS
+   ============================================================ */
+function renderGoals(){
+  const el = document.getElementById('view-goals');
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.1rem;" class="goals-grid">
+    <div class="glass" style="padding:1.4rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <div style="font-weight:600;">🎯 Goals</div>
+        <button class="btn-ghost" style="padding:.4rem .8rem; font-size:.78rem;" onclick="addGoal()">${ICONS.plus} Add</button>
+      </div>
+      <div id="goals-list" style="display:flex; flex-direction:column; gap:.9rem;"></div>
+    </div>
+    <div class="glass" style="padding:1.4rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <div style="font-weight:600;">🔁 Habit Tracker</div>
+        <button class="btn-ghost" style="padding:.4rem .8rem; font-size:.78rem;" onclick="addHabit()">${ICONS.plus} Add</button>
+      </div>
+      <div id="habits-list" style="display:flex; flex-direction:column; gap:.7rem;"></div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.goals-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  renderGoalsList(); renderHabitsList();
+}
+function renderGoalsList(){
+  const wrap = document.getElementById('goals-list');
+  const labels = {long:'Long-term', weekly:'Weekly', daily:'Daily'};
+  wrap.innerHTML = state.goals.map(g=>`
+    <div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:.35rem;">
+        <div style="font-size:.87rem; font-weight:500;">${g.title} <span class="chip" style="margin-left:.4rem; padding:.15rem .5rem;">${labels[g.type]}</span></div>
+        <span class="font-mono" style="font-size:.8rem; color:var(--text-secondary);">${g.progress}%</span>
+      </div>
+      <div class="pbar" style="cursor:pointer;" onclick="bumpGoal('${g.id}')"><div style="width:${g.progress}%"></div></div>
+    </div>`).join('') || `<div style="color:var(--text-tertiary); font-size:.85rem;">No goals yet — add your first one.</div>`;
+}
+function bumpGoal(id){
+  const g = state.goals.find(x=>x.id===id);
+  g.progress = Math.min(100, g.progress+10);
+  if(g.progress===100) addXP(12);
+  saveState(); renderGoalsList();
+}
+function addGoal(){
+  const title = prompt('Goal title:'); if(!title) return;
+  state.goals.push({id:'g'+Date.now(), title, type:'weekly', progress:0});
+  saveState(); renderGoalsList();
+}
+function renderHabitsList(){
+  const wrap = document.getElementById('habits-list');
+  wrap.innerHTML = state.habits.map(h=>`
+    <div style="display:flex; align-items:center; gap:.8rem; background:var(--glass); border:1px solid var(--glass-border); border-radius:12px; padding:.6rem .8rem;">
+      <span style="font-size:1.1rem;">${h.icon}</span>
+      <div style="flex:1;">
+        <div style="font-size:.85rem; font-weight:500;">${h.name}</div>
+        <div style="font-size:.7rem; color:var(--text-tertiary);">🔥 ${h.streak} day streak</div>
+      </div>
+      <button class="switch ${h.done?'on':''}" onclick="toggleHabit('${h.id}')"></button>
+    </div>`).join('') || `<div style="color:var(--text-tertiary); font-size:.85rem;">No habits yet — build your routine.</div>`;
+}
+function toggleHabit(id){
+  const h = state.habits.find(x=>x.id===id);
+  h.done = !h.done;
+  h.streak = h.done ? h.streak+1 : Math.max(0,h.streak-1);
+  if(h.done) addXP(4);
+  saveState(); renderHabitsList();
+}
+function addHabit(){
+  const name = prompt('Habit name:'); if(!name) return;
+  state.habits.push({id:'h'+Date.now(), name, icon:'✅', streak:0, done:false});
+  saveState(); renderHabitsList();
+}
+
+/* ============================================================
+   ANALYTICS
+   ============================================================ */
+function renderAnalytics(){
+  const el = document.getElementById('view-analytics');
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.1rem;" class="an-grid">
+    <div class="glass" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:.9rem;">📈 Study time — last 14 days</div>
+      <div style="height:220px;"><canvas id="an-line"></canvas></div>
+    </div>
+    <div class="glass" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:.9rem;">📚 Time by subject</div>
+      <div style="height:220px;"><canvas id="an-doughnut"></canvas></div>
+    </div>
+    <div class="glass" style="padding:1.4rem; grid-column:1/-1;">
+      <div style="font-weight:600; margin-bottom:.9rem;">🧭 Weekly focus consistency</div>
+      <div style="height:200px;"><canvas id="an-bar"></canvas></div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.an-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  const tertiary = getCss('--text-tertiary');
+  const last14 = state.studyLog.slice(-14);
+  new Chart(document.getElementById('an-line'), {
+    type:'line',
+    data:{ labels: last14.map(d=>d.date.slice(5)), datasets:[{ data:last14.map(d=>d.minutes), borderColor:'#7C6CF6', backgroundColor:'rgba(124,108,246,.15)', fill:true, tension:.4, pointRadius:2 }]},
+    options:{ plugins:{legend:{display:false}}, scales:{y:{grid:{color:'rgba(150,150,180,.12)'},ticks:{color:tertiary}}, x:{grid:{display:false},ticks:{color:tertiary}}}, responsive:true, maintainAspectRatio:false }
+  });
+  const bySubject = {};
+  state.studyLog.forEach(d=>{ bySubject[d.subject]=(bySubject[d.subject]||0)+d.minutes; });
+  new Chart(document.getElementById('an-doughnut'), {
+    type:'doughnut',
+    data:{ labels:Object.keys(bySubject), datasets:[{ data:Object.values(bySubject), backgroundColor:['#7C6CF6','#3DD9C8','#FF7A85','#FFC55C','#6C8CFF'], borderWidth:0 }]},
+    options:{ plugins:{legend:{position:'bottom', labels:{color:tertiary, boxWidth:10, font:{size:11}}}}, responsive:true, maintainAspectRatio:false }
+  });
+  const last7 = state.studyLog.slice(-7);
+  new Chart(document.getElementById('an-bar'), {
+    type:'bar',
+    data:{ labels:last7.map(d=>new Date(d.date).toLocaleDateString('en',{weekday:'short'})), datasets:[{ data:last7.map(d=>Math.round(d.minutes/60*10)/10), backgroundColor:'#3DD9C8', borderRadius:8, maxBarThickness:40 }]},
+    options:{ plugins:{legend:{display:false}}, scales:{y:{grid:{color:'rgba(150,150,180,.12)'},ticks:{color:tertiary}}, x:{grid:{display:false},ticks:{color:tertiary}}}, responsive:true, maintainAspectRatio:false }
+  });
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function renderSettings(){
+  const el = document.getElementById('view-settings');
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.1rem;" class="set-grid">
+    <div class="glass" style="padding:1.4rem;">
+      <div style="font-weight:600; margin-bottom:1rem;">👤 Profile</div>
+      <label class="field-label">Name</label>
+      <input class="field" id="set-name" value="${state.profile.name}" style="margin-bottom:.7rem;">
+      <label class="field-label">Country</label>
+      <input class="field" id="set-country" value="${state.profile.country}" style="margin-bottom:.7rem;">
+      <label class="field-label">Class / Grade</label>
+      <input class="field" id="set-grade" value="${state.profile.grade}" style="margin-bottom:.7rem;">
+      <label class="field-label">Board / Exam</label>
+      <input class="field" id="set-board" value="${state.profile.board}" style="margin-bottom:1rem;">
+      <button class="btn-primary" onclick="saveProfileSettings()">Save changes</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:1.1rem;">
+      <div class="glass" style="padding:1.4rem;">
+        <div style="font-weight:600; margin-bottom:1rem;">🎨 Appearance</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:.87rem;">Dark mode</span>
+          <button class="switch ${state.theme==='dark'?'on':''}" onclick="toggleTheme(); renderSettings();"></button>
+        </div>
+      </div>
+      <div class="glass" style="padding:1.4rem;">
+        <div style="font-weight:600; margin-bottom:1rem;">🔔 Notifications</div>
+        ${['Assignment reminders','Study reminders','Break reminders','Exam reminders'].map(n=>`
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.7rem;">
+            <span style="font-size:.85rem; color:var(--text-secondary);">${n}</span>
+            <button class="switch on" onclick="this.classList.toggle('on')"></button>
+          </div>`).join('')}
+      </div>
+      <div class="glass" style="padding:1.4rem;">
+        <div style="font-weight:600; margin-bottom:.6rem;">🔐 Account</div>
+        <p style="font-size:.8rem; color:var(--text-secondary); margin-bottom:.8rem;">Signed in as <b style="color:var(--text-primary);">${currentEmail||''}</b></p>
+        <button class="btn-ghost" onclick="logout()">Log out</button>
+      </div>
+      <div class="glass" style="padding:1.4rem;">
+        <div style="font-weight:600; margin-bottom:.6rem;">📦 Data</div>
+        <p style="font-size:.8rem; color:var(--text-secondary); margin-bottom:.8rem;">Your data is stored locally in this browser, scoped to your account.</p>
+        <button class="btn-ghost" style="color:var(--danger);" onclick="resetAllData()">Reset my StudyVerse data</button>
+      </div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.set-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+}
+function saveProfileSettings(){
+  state.profile.name = document.getElementById('set-name').value.trim();
+  state.profile.country = document.getElementById('set-country').value.trim();
+  state.profile.grade = document.getElementById('set-grade').value.trim();
+  state.profile.board = document.getElementById('set-board').value.trim();
+  saveState(); renderProfileWidget(); showToast('Profile updated ✅');
+}
+function resetAllData(){
+  if(confirm('This will reset your StudyVerse data for this account. Continue?')){
+    localStorage.removeItem(dbKeyFor(currentEmail));
+    location.reload();
+  }
+}
+
+/* ============================================================
+   AI ASSISTANT — Quick AI (free, no key) + bring-your-own-key
+   providers for ChatGPT, Gemini, Claude and Perplexity.
+   Keys are stored only in this browser and sent directly to
+   each provider — never through any StudyVerse server (there
+   isn't one; this is a static client-side app).
+   ============================================================ */
+const AI_PROVIDERS = {
+  quick:      { label:'Quick AI',   sub:'Free · no setup needed',        dot:'#3DD9C8', needsKey:false },
+  openai:     { label:'ChatGPT',    sub:'OpenAI · bring your own key',    dot:'#74AA9C', needsKey:true },
+  gemini:     { label:'Gemini',     sub:'Google · bring your own key',    dot:'#4285F4', needsKey:true },
+  claude:     { label:'Claude',     sub:'Anthropic · bring your own key', dot:'#D97757', needsKey:true },
+  perplexity: { label:'Perplexity', sub:'Bring your own key',             dot:'#20808D', needsKey:true },
+};
+const AI_KEYS_KEY = 'studyverse_ai_keys';
+const FREE_DAILY_LIMIT = 15;
+let activeProvider = 'quick';
+
+function getAIKeys(){ try{ return JSON.parse(localStorage.getItem(AI_KEYS_KEY)) || {}; }catch(e){ return {}; } }
+function saveAIKeys(k){ localStorage.setItem(AI_KEYS_KEY, JSON.stringify(k)); }
+function aiUsageToday(){
+  const todayStr = new Date().toISOString().slice(0,10);
+  if(state.aiUsage.date !== todayStr){ state.aiUsage = {date:todayStr, count:0}; saveState(); }
+  return state.aiUsage.count;
+}
+function bumpAiUsage(){ aiUsageToday(); state.aiUsage.count++; saveState(); }
+
+function setAIProvider(id){ activeProvider = id; renderAssistant(); }
+
+function renderAssistant(){
+  const el = document.getElementById('view-assistant');
+  const keys = getAIKeys();
+  const usage = aiUsageToday();
+  const provider = AI_PROVIDERS[activeProvider];
+  const limitReached = !state.premium.active && activeProvider==='quick' && usage >= FREE_DAILY_LIMIT;
+
+  el.innerHTML = `
+  <div style="display:grid; grid-template-columns:230px 1fr; gap:1.1rem;" class="assist-grid">
+    <div class="glass" style="padding:1rem; height:fit-content;">
+      <div class="provider-rail">
+        ${Object.entries(AI_PROVIDERS).map(([id,p])=>`
+          <div class="provider-tab ${activeProvider===id?'active':''}" onclick="setAIProvider('${id}')">
+            <span class="provider-dot" style="background:${p.dot};"></span>
+            <div>
+              <div style="font-size:.85rem; font-weight:600;">${p.label}</div>
+              <div style="font-size:.68rem; color:var(--text-tertiary);">${p.sub}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      ${!state.premium.active ? `
+      <div class="glass-sm" style="padding:.9rem; margin-top:1rem;">
+        <div style="font-size:.75rem; color:var(--text-secondary);">Quick AI messages today</div>
+        <div class="usage-meter"><div style="width:${Math.min(100, usage/FREE_DAILY_LIMIT*100)}%"></div></div>
+        <div style="font-size:.7rem; color:var(--text-tertiary); margin-top:.3rem;" class="font-mono">${usage}/${FREE_DAILY_LIMIT} used today</div>
+        <button class="btn-ghost" style="width:100%; justify-content:center; margin-top:.7rem; font-size:.76rem; padding:.5rem 0;" onclick="navigate('premium')">${ICONS.crown} Go unlimited</button>
+      </div>` : `<div class="chip" style="background:var(--accent-soft); border-color:transparent; margin-top:1rem; justify-content:center; width:100%; padding:.5rem 0;">👑 Premium · unlimited</div>`}
+    </div>
+
+    <div class="glass" style="padding:1.3rem; display:flex; flex-direction:column; height:66vh; min-height:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.8rem;">
+        <div style="font-weight:600; display:flex; align-items:center; gap:.5rem;"><span class="provider-dot" style="background:${provider.dot}; width:8px; height:8px;"></span> ${provider.label}</div>
+        <button class="btn-ghost" style="padding:.35rem .8rem; font-size:.74rem;" onclick="clearChat()">Clear chat</button>
+      </div>
+
+      ${provider.needsKey ? renderKeyBar(activeProvider, keys) : `<div style="font-size:.78rem; color:var(--text-tertiary); margin-bottom:.6rem;">✨ Free instant AI — no account or API key needed. Great for quick homework help and explanations.</div>`}
+
+      <div class="chat-scroll" id="chat-scroll">${renderChatMessages()}</div>
+
+      <div class="chat-input-bar">
+        <textarea class="field" id="chat-input" rows="2" placeholder="${limitReached?'Daily free limit reached — upgrade for unlimited access':'Ask anything about your studies...'}" ${limitReached?'disabled':''} onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault(); sendChat();}"></textarea>
+        <button class="icon-btn" style="width:44px;height:44px; background:linear-gradient(100deg,var(--aurora-1),#6255e0); color:#fff; border:none;" onclick="sendChat()" ${limitReached?'disabled':''}>${ICONS.send}</button>
+      </div>
+    </div>
+  </div>
+  <style>@media(max-width:900px){.assist-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  const scroll = document.getElementById('chat-scroll');
+  if(scroll) scroll.scrollTop = scroll.scrollHeight;
+}
+function renderKeyBar(id, keys){
+  const saved = keys[id];
+  return `
+    <div class="glass-sm" style="padding:.7rem .9rem; display:flex; gap:.6rem; align-items:center; margin-bottom:.8rem; flex-wrap:wrap;">
+      ${ICONS.key}
+      ${saved ? `
+        <div style="flex:1; font-size:.78rem; color:var(--text-secondary); min-width:160px;">Key connected <span class="font-mono" style="color:var(--text-tertiary);">•••${saved.slice(-4)}</span></div>
+        <button class="btn-ghost" style="padding:.3rem .7rem; font-size:.72rem;" onclick="promptAIKey('${id}')">Change</button>
+        <button class="btn-ghost" style="padding:.3rem .7rem; font-size:.72rem; color:var(--danger);" onclick="removeAIKey('${id}')">Remove</button>
+      ` : `
+        <div style="flex:1; font-size:.78rem; color:var(--text-secondary); min-width:160px;">Add your own ${AI_PROVIDERS[id].label} API key to chat directly — stored only in this browser.</div>
+        <button class="btn-primary" style="padding:.4rem .9rem; font-size:.76rem;" onclick="promptAIKey('${id}')">Connect</button>
+      `}
+    </div>`;
+}
+function promptAIKey(id){
+  const v = prompt(`Paste your ${AI_PROVIDERS[id].label} API key.\n\nThis is stored only in this browser's local storage and sent directly to ${AI_PROVIDERS[id].label}'s servers — never to any StudyVerse server.`);
+  if(!v) return;
+  const keys = getAIKeys(); keys[id] = v.trim(); saveAIKeys(keys);
+  renderAssistant();
+  showToast(`${AI_PROVIDERS[id].label} key saved ✅`);
+}
+function removeAIKey(id){
+  const keys = getAIKeys(); delete keys[id]; saveAIKeys(keys);
+  renderAssistant();
+}
+function renderChatMessages(){
+  const history = state.aiChats[activeProvider] || [];
+  if(!history.length){
+    return `<div style="text-align:center; color:var(--text-tertiary); font-size:.85rem; margin:auto; padding:2rem 0;">${AI_PROVIDERS[activeProvider].needsKey?'Connect your key above, then ask your first question.':'Ask anything — explain a concept, check an answer, or plan a revision session.'}</div>`;
+  }
+  return history.map(m=>`<div class="chat-msg ${m.role==='user'?'user':m.role==='err'?'err':'ai'}">${escapeHTML(m.text)}</div>`).join('');
+}
+function escapeHTML(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+async function sendChat(){
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+  const provider = AI_PROVIDERS[activeProvider];
+  const keys = getAIKeys();
+
+  if(activeProvider==='quick' && !state.premium.active && aiUsageToday() >= FREE_DAILY_LIMIT){
+    showToast('Daily free limit reached — upgrade for unlimited access 👑');
+    return;
+  }
+  if(provider.needsKey && !keys[activeProvider]){
+    showToast(`Connect your ${provider.label} API key first.`);
+    return;
+  }
+
+  const history = state.aiChats[activeProvider];
+  history.push({role:'user', text, time:Date.now()});
+  input.value='';
+  const scroll = document.getElementById('chat-scroll');
+  scroll.innerHTML = renderChatMessages();
+  const typingId = 'typing-'+Date.now();
+  scroll.insertAdjacentHTML('beforeend', `<div class="chat-msg ai" id="${typingId}"><span class="typing-dots"><span></span><span></span><span></span></span></div>`);
+  scroll.scrollTop = scroll.scrollHeight;
+
+  try{
+    let reply;
+    if(activeProvider==='quick') reply = await callQuickAI(text, history.slice(0,-1));
+    else if(activeProvider==='openai') reply = await callOpenAI(text, history.slice(0,-1), keys.openai);
+    else if(activeProvider==='gemini') reply = await callGemini(text, history.slice(0,-1), keys.gemini);
+    else if(activeProvider==='claude') reply = await callClaude(text, history.slice(0,-1), keys.claude);
+    else if(activeProvider==='perplexity') reply = await callPerplexity(text, history.slice(0,-1), keys.perplexity);
+    history.push({role:'ai', text:reply, time:Date.now()});
+    if(activeProvider==='quick'){ bumpAiUsage(); addXP(2); }
+  } catch(e){
+    history.push({role:'err', text:`Couldn't get a response: ${e.message}. ${provider.needsKey?"Many providers block direct browser calls (CORS) for security — if this keeps failing, that's usually why; a small backend proxy resolves it.":'Please try again in a moment.'}`, time:Date.now()});
+  }
+  document.getElementById(typingId)?.remove();
+  saveState();
+  renderAssistant();
+}
+function clearChat(){ state.aiChats[activeProvider] = []; saveState(); renderAssistant(); }
+
+/* ---- provider call functions ---- */
+async function callQuickAI(text, history){
+  const sys = 'You are StudyVerse AI, a friendly, encouraging study assistant. Keep answers clear, structured and exam-relevant.';
+  const msgs = [{role:'system', content:sys}];
+  history.slice(-10).forEach(m=>msgs.push({role:m.role==='user'?'user':'assistant', content:m.text}));
+  msgs.push({role:'user', content:text});
+  const r = await fetch('https://text.pollinations.ai/', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ messages: msgs, model:'openai', stream:false, seed:-1 })
+  });
+  if(!r.ok) throw new Error('Quick AI service returned '+r.status);
+  const txt = await r.text();
+  if(!txt || txt.trim().length < 2) throw new Error('Empty response from Quick AI');
+  return txt.trim();
+}
+async function callOpenAI(text, history, key){
+  const msgs = [{role:'system', content:'You are a helpful study assistant.'}];
+  history.slice(-10).forEach(m=>msgs.push({role:m.role==='user'?'user':'assistant', content:m.text}));
+  msgs.push({role:'user', content:text});
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+key},
+    body: JSON.stringify({ model:'gpt-4o-mini', messages: msgs })
+  });
+  if(!r.ok){ const e = await r.text().catch(()=>''); throw new Error('OpenAI '+r.status+(e?' — '+e.slice(0,120):'')); }
+  const d = await r.json();
+  return d.choices?.[0]?.message?.content || '(no content returned)';
+}
+async function callGemini(text, history, key){
+  const contents = [];
+  history.slice(-10).forEach(m=>contents.push({role:m.role==='user'?'user':'model', parts:[{text:m.text}]}));
+  contents.push({role:'user', parts:[{text}]});
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ contents })
+  });
+  if(!r.ok){ const e = await r.text().catch(()=>''); throw new Error('Gemini '+r.status+(e?' — '+e.slice(0,120):'')); }
+  const d = await r.json();
+  return d.candidates?.[0]?.content?.parts?.[0]?.text || '(no content returned)';
+}
+async function callClaude(text, history, key){
+  const msgs = [];
+  history.slice(-10).forEach(m=>msgs.push({role:m.role==='user'?'user':'assistant', content:m.text}));
+  msgs.push({role:'user', content:text});
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key': key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body: JSON.stringify({ model:'claude-sonnet-5', max_tokens:1000, messages: msgs })
+  });
+  if(!r.ok){ const e = await r.text().catch(()=>''); throw new Error('Claude '+r.status+(e?' — '+e.slice(0,120):'')); }
+  const d = await r.json();
+  return (d.content||[]).map(c=>c.text||'').join('\n') || '(no content returned)';
+}
+async function callPerplexity(text, history, key){
+  const msgs = [{role:'system', content:'Be precise and concise.'}];
+  history.slice(-10).forEach(m=>msgs.push({role:m.role==='user'?'user':'assistant', content:m.text}));
+  msgs.push({role:'user', content:text});
+  const r = await fetch('https://api.perplexity.ai/chat/completions', {
+    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+key},
+    body: JSON.stringify({ model:'sonar', messages: msgs })
+  });
+  if(!r.ok){ const e = await r.text().catch(()=>''); throw new Error('Perplexity '+r.status+(e?' — '+e.slice(0,120):'')); }
+  const d = await r.json();
+  return d.choices?.[0]?.message?.content || '(no content returned)';
+}
+
+/* ============================================================
+   LIVE CLASSES — YouTube-powered course hub
+   ============================================================ */
+function parseYouTube(url){
+  try{
+    const u = new URL(url);
+    let videoId = null, playlistId = null;
+    if(u.hostname.includes('youtu.be')) videoId = u.pathname.slice(1);
+    if(u.searchParams.get('v')) videoId = u.searchParams.get('v');
+    if(u.searchParams.get('list')) playlistId = u.searchParams.get('list');
+    if(u.pathname.startsWith('/embed/')) videoId = u.pathname.split('/embed/')[1];
+    return { videoId, playlistId };
+  }catch(e){ return { videoId:null, playlistId:null }; }
+}
+function renderClasses(){
+  const el = document.getElementById('view-classes');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  el.innerHTML = `
+    <div class="glass" style="padding:1.3rem; margin-bottom:1.1rem;">
+      <div style="font-weight:600; margin-bottom:.9rem;">➕ Add a class or course from YouTube</div>
+      <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr auto; gap:.7rem;" class="add-course-grid">
+        <input class="field" id="course-url" placeholder="Paste a YouTube video or playlist link">
+        <input class="field" id="course-title" placeholder="Title (e.g. Organic Chemistry — Unit 4)">
+        <input class="field" id="course-subject" placeholder="Subject">
+        <button class="btn-primary" onclick="addCourse()">${ICONS.plus} Add</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-top:.7rem; max-width:420px;">
+        <div><label class="field-label">Weekly live day (optional)</label>
+          <select class="field" id="course-day"><option value="">No schedule</option>${days.map(d=>`<option>${d}</option>`).join('')}</select>
+        </div>
+        <div><label class="field-label">Time</label><input type="time" class="field" id="course-time" value="18:00"></div>
+      </div>
+      <p style="font-size:.74rem; color:var(--text-tertiary); margin-top:.6rem;">Works with any public YouTube video or playlist link — perfect for recorded or live sessions from courses you're already taking.</p>
+    </div>
+
+    ${liveNowBanner()}
+
+    <div id="courses-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.1rem;"></div>
+    <style>@media(max-width:700px){.add-course-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+  renderCoursesGrid();
+}
+function liveNowBanner(){
+  const now = new Date();
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const liveCourse = state.courses.find(c=>{
+    if(!c.scheduleDay || dayNames[now.getDay()] !== c.scheduleDay) return false;
+    const [h,m] = (c.scheduleTime||'00:00').split(':').map(Number);
+    const start = new Date(now); start.setHours(h,m,0,0);
+    const end = new Date(start.getTime()+60*60000);
+    return now>=start && now<=end;
+  });
+  if(!liveCourse) return '';
+  return `<div class="glass card-hover" style="padding:1.1rem 1.4rem; margin-bottom:1.1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; background:linear-gradient(100deg, rgba(255,122,133,.14), transparent);">
+    <div style="display:flex; align-items:center; gap:.8rem;">
+      <span class="live-badge"><span class="live-blip"></span>LIVE NOW</span>
+      <div style="font-weight:600; font-size:.9rem;">${liveCourse.title}</div>
+    </div>
+    <button class="btn-primary" onclick="scrollToCourse('${liveCourse.id}')">Join now</button>
+  </div>`;
+}
+function scrollToCourse(id){ document.getElementById('course-'+id)?.scrollIntoView({behavior:'smooth', block:'center'}); }
+function renderCoursesGrid(){
+  const wrap = document.getElementById('courses-grid');
+  if(!wrap) return;
+  if(!state.courses.length){
+    wrap.innerHTML = `<div class="glass-sm" style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-tertiary);">
+      No classes added yet. Paste a YouTube link above — recordings, live streams or full playlists all work. 🎬
+    </div>`;
+    return;
+  }
+  wrap.innerHTML = state.courses.map(c=>`
+    <div class="course-card" id="course-${c.id}">
+      <div class="course-embed">
+        <iframe src="https://www.youtube.com/embed/${c.type==='playlist' ? 'videoseries?list='+c.embedId : c.embedId}" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <div style="padding:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:.5rem;">
+          <div style="font-weight:600; font-size:.88rem;">${c.title}</div>
+          <button class="icon-btn" style="width:28px;height:28px; flex-shrink:0;" onclick="removeCourse('${c.id}')">${ICONS.trash}</button>
+        </div>
+        <div style="font-size:.74rem; color:var(--text-tertiary); margin-top:.3rem;">${c.subject||'General'}${c.scheduleDay?` · 🔴 Live ${c.scheduleDay} ${c.scheduleTime}`:''}</div>
+        <label style="display:flex; align-items:center; gap:.5rem; margin-top:.7rem; font-size:.78rem; color:var(--text-secondary);">
+          <input type="checkbox" ${c.progress?'checked':''} onchange="toggleCourseDone('${c.id}')"> Mark as completed
+        </label>
+      </div>
+    </div>`).join('');
+}
+function addCourse(){
+  const url = document.getElementById('course-url').value.trim();
+  const title = document.getElementById('course-title').value.trim();
+  const subject = document.getElementById('course-subject').value.trim();
+  const day = document.getElementById('course-day').value;
+  const time = document.getElementById('course-time').value;
+  if(!url){ showToast('Paste a YouTube link first 🎬'); return; }
+  if(!state.premium.active && state.courses.length >= 5){ showToast('Free plan is capped at 5 saved classes — upgrade for unlimited 👑'); return; }
+  const { videoId, playlistId } = parseYouTube(url);
+  if(!videoId && !playlistId){ showToast("That doesn't look like a valid YouTube link."); return; }
+  state.courses.unshift({
+    id:'c'+Date.now(), title: title||'Untitled class', subject: subject||'General',
+    type: playlistId ? 'playlist' : 'video', embedId: playlistId||videoId,
+    scheduleDay: day||null, scheduleTime: time, progress:false, addedAt:new Date().toISOString().slice(0,10)
+  });
+  saveState(); addXP(5);
+  document.getElementById('course-url').value=''; document.getElementById('course-title').value=''; document.getElementById('course-subject').value='';
+  renderClasses();
+  showToast('Class added 🎬');
+}
+function removeCourse(id){ state.courses = state.courses.filter(c=>c.id!==id); saveState(); renderCoursesGrid(); }
+function toggleCourseDone(id){ const c = state.courses.find(x=>x.id===id); c.progress = !c.progress; if(c.progress) addXP(6); saveState(); renderCoursesGrid(); }
+
+/* ============================================================
+   PREMIUM / PRICING
+   ============================================================ */
+function renderPremium(){
+  const el = document.getElementById('view-premium');
+  const active = state.premium.active;
+  el.innerHTML = `
+    <div class="glass" style="padding:1.6rem; margin-bottom:1.3rem; background:linear-gradient(120deg, var(--accent-soft), transparent 60%); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <div class="font-display" style="font-size:1.3rem; font-weight:700;">${active?"You're on Premium 👑":'Unlock the full StudyVerse experience'}</div>
+        <p style="color:var(--text-secondary); font-size:.87rem; margin-top:.3rem; max-width:480px;">${active?'Unlimited AI, unlimited saved classes and deeper analytics are all yours.':'Unlimited AI messages, unlimited saved classes and deeper analytics.'}</p>
+      </div>
+      ${active ? `<button class="btn-ghost" onclick="cancelPremium()">Cancel demo premium</button>` : ''}
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem;" class="plans-grid">
+      <div class="plan-card">
+        <div style="font-size:.75rem; font-weight:700; color:var(--text-tertiary); letter-spacing:.05em;">FREE</div>
+        <div class="plan-price">$0<span>/mo</span></div>
+        <p style="font-size:.82rem; color:var(--text-secondary);">Everything you need to get organized.</p>
+        <ul class="plan-feat">
+          <li>${ICONS.check} AI timetable generator</li>
+          <li>${ICONS.check} Notes, assignments & goals</li>
+          <li>${ICONS.check} ${FREE_DAILY_LIMIT} free Quick AI messages / day</li>
+          <li>${ICONS.check} Up to 5 saved live classes</li>
+        </ul>
+        <button class="btn-ghost" style="margin-top:auto;" disabled>${active?'':'Current plan'}</button>
+      </div>
+
+      <div class="plan-card featured">
+        <div style="font-size:.75rem; font-weight:700; color:var(--accent); letter-spacing:.05em;">PREMIUM</div>
+        <div class="plan-price">$6<span>/mo</span></div>
+        <p style="font-size:.82rem; color:var(--text-secondary);">For students who study every day.</p>
+        <ul class="plan-feat">
+          <li>${ICONS.check} Everything in Free</li>
+          <li>${ICONS.check} Unlimited Quick AI messages</li>
+          <li>${ICONS.check} Unlimited saved live classes</li>
+          <li>${ICONS.check} Deeper analytics & weekly reports</li>
+          <li>${ICONS.check} Priority timetable regeneration</li>
+        </ul>
+        <button class="btn-primary" style="margin-top:auto; justify-content:center;" onclick="upgradeToPremium()" ${active?'disabled':''}>${active?'Active ✓':'Upgrade to Premium'}</button>
+      </div>
+
+      <div class="plan-card">
+        <div style="font-size:.75rem; font-weight:700; color:var(--text-tertiary); letter-spacing:.05em;">CLASSROOM</div>
+        <div class="plan-price">Custom</div>
+        <p style="font-size:.82rem; color:var(--text-secondary);">For tutors and study groups.</p>
+        <ul class="plan-feat">
+          <li>${ICONS.check} Everything in Premium</li>
+          <li>${ICONS.check} Shared class & resource library</li>
+          <li>${ICONS.check} Progress overview for a group</li>
+        </ul>
+        <button class="btn-ghost" style="margin-top:auto;" onclick="showToast('This is a demo — reach out and we\\'ll set your classroom up 🎓')">Contact us</button>
+      </div>
+    </div>
+
+    <p style="text-align:center; font-size:.76rem; color:var(--text-tertiary); margin-top:1.6rem;">This is a demo build — "Upgrade" simply flips a local flag so you can see what Premium unlocks. No payment is processed.</p>
+    <style>@media(max-width:900px){.plans-grid{grid-template-columns:1fr !important;}}</style>
+  `;
+}
+function upgradeToPremium(){
+  state.premium = { active:true, plan:'premium', since:new Date().toISOString().slice(0,10) };
+  saveState(); addXP(20);
+  renderPremium(); renderProfileWidget();
+  showToast('👑 Demo upgrade complete — Premium unlocked!');
+}
+function cancelPremium(){
+  state.premium = { active:false, plan:'free', since:null };
+  saveState();
+  renderPremium(); renderProfileWidget();
+  showToast('Premium demo cancelled.');
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function boot(){
+  applyTheme();
+  renderNav();
+  renderProfileWidget();
+  navigate('dashboard');
+  window.addEventListener('resize', ()=>{
+    document.getElementById('menu-btn').style.display = window.innerWidth<=900 ? 'flex':'none';
+  });
+  document.getElementById('menu-btn').style.display = window.innerWidth<=900 ? 'flex':'none';
+}
+
+/* ---------- INIT: resume session or show auth screen ---------- */
+const session = localStorage.getItem(SESSION_KEY);
+const sessionUser = session ? getUsers()[session] : null;
+if(session && sessionUser){
+  loadState(session);
+  applyTheme();
+  if(state.onboarded){
+    document.getElementById('app').style.display='block';
+    boot();
+  } else {
+    obState = { step:1, name:sessionUser.name, country:'', level:'', grade:'', board:'' };
+    document.getElementById('onboarding').style.display='flex';
+    renderOnboarding();
+  }
+} else {
+  // apply a default theme for the auth screen itself before any user is loaded
+  document.documentElement.setAttribute('data-theme','dark');
+  showAuthScreen();
+}
+</script>
+</body>
+</html>
